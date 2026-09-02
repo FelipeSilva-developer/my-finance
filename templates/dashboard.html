@@ -6,8 +6,12 @@
 <section class="hero-card">
     <div class="hero-header">
         <div>
-            <p class="eyebrow"><span id="saudacao">Olá</span>, {{ session.username }}!</p>
-            <h1>Meu Controle Financeiro <button id="privacy-icon" onclick="togglePrivacy()" style="background:none; border:none; font-size:1.8rem; cursor:pointer; margin-left:8px; opacity:0.8; transition:transform 0.2s;" title="Ocultar Valores">👁️</button></h1>
+            <div class="login-logo-badge" style="margin-bottom: 10px;">
+                <span>💎</span>
+                <span>MY FINANCE PRO</span>
+            </div>
+            <p class="eyebrow" style="margin-bottom: 4px;"><span id="saudacao">Olá</span>, {{ session.username }}!</p>
+            <h1>Painel Financeiro <button id="privacy-icon" onclick="togglePrivacy()" style="background:none; border:none; font-size:1.6rem; cursor:pointer; margin-left:6px; opacity:0.8; transition:transform 0.2s;" title="Ocultar Valores">👁️</button></h1>
         </div>
         
         <div class="hero-actions">
@@ -167,7 +171,7 @@
                 <div style="display: flex; justify-content: space-between; font-size: 0.9rem; font-weight: bold; margin-bottom: 4px;">
                     <span>{{ orc.categoria }}</span><span class="hide-val">{{ orc.gasto|brl }} de {{ orc.limite|brl }} ({{ orc.pct }}%)</span>
                 </div>
-                <div style="width: 100%; height: 10px; background: rgba(0,0,0,0.08); border-radius: 5px; overflow: hidden;">
+                <div style="width: 100%; height: 10px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 5px; overflow: hidden;">
                     <div style="width: {{ pct_clamped }}%; height: 100%; background: {{ color }}; transition: width 0.3s ease;"></div>
                 </div>
                 <form method="post" action="{{ url_for('delete_orcamento', id=orc.id) }}" style="text-align: right; margin-top: 4px;" onsubmit="return confirmAction(event, 'Tem certeza que deseja remover este limite do painel?');">
@@ -392,7 +396,7 @@
                 <div style="display: flex; justify-content: space-between; font-size: 0.9rem; font-weight: bold; margin-bottom: 4px;">
                     <span>{{ c_info.nome }}</span><span class="hide-val">{{ c_info.uso|brl }} / {{ c_info.limite|brl }} ({{ c_info.pct }}%)</span>
                 </div>
-                <div style="width: 100%; height: 10px; background: rgba(0,0,0,0.08); border-radius: 5px; overflow: hidden;">
+                <div style="width: 100%; height: 10px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 5px; overflow: hidden;">
                     <div style="width: {{ c_info.pct }}%; height: 100%; background: {{ color }}; transition: width 0.3s ease;"></div>
                 </div>
             </div>
@@ -462,7 +466,7 @@
                     {% if item.sugestao_mensal > 0 %}<span style="color: var(--gold); font-weight:700;" class="hide-val">Ideal: {{ item.sugestao_mensal|brl }} /mês</span>
                     {% else %}<span style="color: var(--green); font-weight:700;">✅ Concluída!</span>{% endif %}
                 </div>
-                <div class="progress-bar-bg" style="width: 100%; height: 12px; background: rgba(0,0,0,0.08); border-radius: 6px; overflow: hidden; margin-top: 10px;">
+                <div class="progress-bar-bg" style="width: 100%; height: 12px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 6px; overflow: hidden; margin-top: 10px;">
                     <div class="progress-bar-fill" style="width: {{ pct_clamped }}%; height: 100%; background: linear-gradient(90deg, var(--gold), var(--green));"></div>
                 </div>
                 <div style="display:flex; gap:6px; margin-top:8px;">

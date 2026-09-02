@@ -250,12 +250,23 @@
 
         const toggle = document.getElementById('theme-toggle');
         const body = document.body;
-        if (localStorage.getItem('theme') === 'dark') { body.classList.add('dark-mode'); if(toggle) toggle.innerText = '☀️'; }
+        // Padrão Dark Luxury (igual ao login). Se o usuário escolheu 'light' explicitamente:
+        if (localStorage.getItem('theme') === 'light') { 
+            body.classList.add('light-mode'); 
+            if(toggle) toggle.innerText = '🌙'; 
+        } else {
+            if(toggle) toggle.innerText = '☀️';
+        }
         if(toggle) {
             toggle.addEventListener('click', () => {
-                body.classList.toggle('dark-mode');
-                if (body.classList.contains('dark-mode')) { localStorage.setItem('theme', 'dark'); toggle.innerText = '☀️'; } 
-                else { localStorage.setItem('theme', 'light'); toggle.innerText = '🌙'; }
+                body.classList.toggle('light-mode');
+                if (body.classList.contains('light-mode')) { 
+                    localStorage.setItem('theme', 'light'); 
+                    toggle.innerText = '🌙'; 
+                } else { 
+                    localStorage.setItem('theme', 'dark'); 
+                    toggle.innerText = '☀️'; 
+                }
                 if(navigator.vibrate) navigator.vibrate(30);
             });
         }
