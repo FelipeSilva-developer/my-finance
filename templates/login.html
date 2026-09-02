@@ -3,7 +3,7 @@
 {% block content %}
 <div class="login-wrapper">
     <div class="login-split-card">
-        
+
         <!-- Painel Esquerdo: Branding & Apresentação -->
         <div class="login-brand-panel">
             <div class="login-brand-header">
@@ -13,7 +13,8 @@
                 </div>
                 <h1 class="login-brand-title">Suas finanças sob controle com inteligência.</h1>
                 <p class="login-brand-subtitle">
-                    Tenha visibilidade total de entradas, despesas, faturas de cartão e metas patrimoniais em um único painel.
+                    Tenha visibilidade total de entradas, despesas, faturas de cartão e metas patrimoniais em um único
+                    painel.
                 </p>
             </div>
 
@@ -22,21 +23,24 @@
                     <span class="login-feature-icon">📊</span>
                     <div>
                         <strong>Visão Consolidada</strong>
-                        <div style="font-size: 0.8rem; opacity: 0.8;">Fluxo de caixa mensal e comparativo anual dinâmico</div>
+                        <div style="font-size: 0.8rem; opacity: 0.8;">Fluxo de caixa mensal e comparativo anual dinâmico
+                        </div>
                     </div>
                 </div>
                 <div class="login-feature-item">
                     <span class="login-feature-icon">💳</span>
                     <div>
                         <strong>Gestão de Cartões & Faturas</strong>
-                        <div style="font-size: 0.8rem; opacity: 0.8;">Monitore limites e parcelamentos sem surpresas</div>
+                        <div style="font-size: 0.8rem; opacity: 0.8;">Monitore limites e parcelamentos sem surpresas
+                        </div>
                     </div>
                 </div>
                 <div class="login-feature-item">
                     <span class="login-feature-icon">🎯</span>
                     <div>
                         <strong>Metas & Orçamento</strong>
-                        <div style="font-size: 0.8rem; opacity: 0.8;">Simulador inteligente 50/30/20 e aposentadoria</div>
+                        <div style="font-size: 0.8rem; opacity: 0.8;">Simulador inteligente de divisões financeiras,
+                            aposentadoria e objetivos de vida</div>
                     </div>
                 </div>
             </div>
@@ -55,13 +59,14 @@
             </div>
 
             <form method="post" action="{{ url_for('login') }}" class="stack-form" autocomplete="on">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-                
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
                 <label>
                     Usuário
                     <div class="input-with-icon-wrapper">
                         <span class="input-icon">👤</span>
-                        <input type="text" name="username" placeholder="Seu nome de usuário" required autofocus autocomplete="username">
+                        <input type="text" name="username" placeholder="Seu nome de usuário" required autofocus
+                            autocomplete="username">
                     </div>
                 </label>
 
@@ -69,8 +74,10 @@
                     Senha
                     <div class="input-with-icon-wrapper">
                         <span class="input-icon">🔒</span>
-                        <input type="password" id="login-senha" name="senha" placeholder="Sua senha secreta" required autocomplete="current-password">
-                        <button type="button" class="toggle-password-btn" onclick="togglePasswordVisibility()" title="Mostrar/Ocultar Senha" aria-label="Mostrar ou ocultar senha">
+                        <input type="password" id="login-senha" name="senha" placeholder="Sua senha secreta" required
+                            autocomplete="current-password">
+                        <button type="button" class="toggle-password-btn" onclick="togglePasswordVisibility()"
+                            title="Mostrar/Ocultar Senha" aria-label="Mostrar ou ocultar senha">
                             <span id="eye-icon">👁️</span>
                         </button>
                     </div>
@@ -92,18 +99,18 @@
 </div>
 
 <script>
-function togglePasswordVisibility() {
-    const passwordInput = document.getElementById('login-senha');
-    const eyeIcon = document.getElementById('eye-icon');
-    if (!passwordInput) return;
-    
-    if (passwordInput.type === 'password') {
-        passwordInput.type = 'text';
-        eyeIcon.textContent = '🙈';
-    } else {
-        passwordInput.type = 'password';
-        eyeIcon.textContent = '👁️';
+    function togglePasswordVisibility() {
+        const passwordInput = document.getElementById('login-senha');
+        const eyeIcon = document.getElementById('eye-icon');
+        if (!passwordInput) return;
+
+        if (passwordInput.type === 'password') {
+            passwordInput.type = 'text';
+            eyeIcon.textContent = '🙈';
+        } else {
+            passwordInput.type = 'password';
+            eyeIcon.textContent = '👁️';
+        }
     }
-}
 </script>
 {% endblock %}

@@ -1,27 +1,61 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="header-actions" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-    <h2>👤 Meu Perfil</h2>
-    <a href="{{ url_for('dashboard') }}" class="btn btn-secondary" style="padding: 10px; background: white; border: 1px solid #ccc; border-radius: 8px; text-decoration: none; color: black; font-weight: bold;">Voltar ao Início</a>
+<div class="help-hero">
+    <div class="help-header-top">
+        <div>
+            <p class="eyebrow">Configurações de Conta</p>
+            <h1>Meu Perfil</h1>
+        </div>
+        <a href="{{ url_for('dashboard') }}" class="ghost-button" style="text-decoration: none;">
+            <span>← Voltar ao Início</span>
+        </a>
+    </div>
 </div>
 
-<div class="panel" style="max-width: 500px; margin: 0 auto; margin-top: 40px;">
-    <div class="panel-heading">
-        <h2>Atualizar Dados de Acesso</h2>
-    </div>
-    <form method="post" action="{{ url_for('perfil') }}" class="stack-form">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+<div style="display: flex; justify-content: center; margin-top: 20px;">
+    <article class="panel" style="max-width: 520px; width: 100%; padding: 36px;">
         
-        <label>Nome de Usuário
-            <input type="text" name="username" value="{{ user.username }}" required>
-        </label>
-        
-        <label>Nova Senha
-            <input type="password" name="senha" placeholder="Deixe em branco para não alterar">
-        </label>
-        
-        <button type="submit" class="primary-button" style="margin-top: 20px;">Salvar Alterações</button>
-    </form>
+        <!-- Header com Avatar do Usuário -->
+        <div style="display: flex; align-items: center; gap: 18px; margin-bottom: 30px; padding-bottom: 24px; border-bottom: 1px solid var(--line);">
+            <div style="width: 64px; height: 64px; border-radius: 50%; background: linear-gradient(135deg, var(--primary), var(--green)); color: white; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; font-weight: 800; box-shadow: 0 4px 12px rgba(37,99,235,0.3);">
+                {{ user.username[0] | upper }}
+            </div>
+            <div>
+                <h2 style="font-size: 1.4rem; margin-bottom: 4px;">{{ user.username }}</h2>
+                <span class="counter-pill" style="background: rgba(37, 99, 235, 0.1); color: var(--primary); border-color: rgba(37, 99, 235, 0.2);">
+                    {% if user.is_admin %}🛡️ Administrador{% else %}👤 Usuário Padrão{% endif %}
+                </span>
+            </div>
+        </div>
+
+        <form method="post" action="{{ url_for('perfil') }}" class="stack-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+            
+            <label>
+                Nome de Usuário
+                <div class="input-with-icon-wrapper" style="margin-top: 6px;">
+                    <span class="input-icon">👤</span>
+                    <input type="text" name="username" value="{{ user.username }}" required>
+                </div>
+            </label>
+            
+            <label style="margin-top: 6px;">
+                Nova Senha
+                <div class="input-with-icon-wrapper" style="margin-top: 6px;">
+                    <span class="input-icon">🔒</span>
+                    <input type="password" name="senha" placeholder="Deixe em branco se não quiser alterar">
+                </div>
+                <small style="color: var(--muted); font-size: 0.8rem; margin-top: 4px;">
+                    Dica: Escolha uma senha segura para proteger seus lançamentos financeiros.
+                </small>
+            </label>
+            
+            <button type="submit" class="primary-button" style="margin-top: 24px; width: 100%; padding: 15px;">
+                Salvar Alterações
+            </button>
+        </form>
+
+    </article>
 </div>
 {% endblock %}

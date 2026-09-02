@@ -4,67 +4,79 @@
 <section class="hero-card" style="display: block;">
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
         <div>
-            <p class="eyebrow">Painel Central</p>
+            <p class="eyebrow">Configurações do Sistema</p>
             <h1>Administração Global</h1>
         </div>
-        <div style="display: flex; gap: 10px;">
-            <a href="{{ url_for('dashboard') }}" class="ghost-button" style="text-decoration: none; padding: 10px 16px;">Voltar</a>
-            <a href="{{ url_for('logout') }}" class="ghost-button danger-button" style="text-decoration: none; padding: 10px 16px;">🚪 Sair</a>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <a href="{{ url_for('dashboard') }}" class="ghost-button" style="text-decoration: none;">← Voltar ao Início</a>
+            <a href="{{ url_for('logout') }}" class="ghost-button danger-button" style="text-decoration: none;">🚪 Sair</a>
         </div>
     </div>
 </section>
 
-<section class="dashboard-grid" style="margin-top: 22px;">
+<section class="dashboard-grid" style="margin-top: 24px;">
+    
+    <!-- Painel 1: Categorias de Despesa -->
     <article class="panel">
-        <div class="panel-heading"><h2>Categorias de Despesa</h2></div>
-        <form method="post" action="{{ url_for('add_categoria') }}" class="stack-form" style="margin-bottom:14px;">
+        <div class="panel-heading">
+            <div>
+                <h2>Categorias de Despesa</h2>
+                <p style="color: var(--muted); font-size: 0.85rem; margin: 2px 0 0 0;">Usadas nas contas e faturas de cartão</p>
+            </div>
+        </div>
+        
+        <form method="post" action="{{ url_for('add_categoria') }}" class="stack-form" style="margin-bottom: 20px;">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
             <input type="hidden" name="tipo" value="despesa"/>
-            <label>Nova Categoria <input type="text" name="nome" placeholder="Ex: Pet, Saúde..." required></label>
+            <label>
+                Nome da Categoria
+                <input type="text" name="nome" placeholder="Ex: Moradia, Alimentação, Pet..." required>
+            </label>
             
-            <label>Macro-Grupo (Para o Orçamento Inteligente)
+            <label>
+                Macro-Grupo (Para o Orçamento 50/30/20)
                 <select name="macro_grupo">
-                    <option value="essencial">Gasto Essencial (Moradia, Alimentação)</option>
-                    <option value="lazer">Lazer e Supérfluos</option>
-                    <option value="futuro">Futuro / Dívidas</option>
+                    <option value="essencial">🏠 Gasto Essencial (Moradia, Saúde, Mercado)</option>
+                    <option value="lazer">🏖️ Lazer e Supérfluos (Restaurantes, Assinaturas)</option>
+                    <option value="futuro">📈 Futuro / Dívidas (Investimentos, Empréstimos)</option>
                 </select>
             </label>
-            <button type="submit" class="ghost-button">Adicionar</button>
+            <button type="submit" class="ghost-button" style="width: 100%; justify-content: center;">+ Adicionar Despesa</button>
         </form>
         
-        <div style="max-height: 200px; overflow-y:auto; display:flex; flex-wrap:wrap; gap:8px;">
+        <div style="max-height: 240px; overflow-y: auto; display: flex; flex-wrap: wrap; gap: 8px; padding: 4px;">
             {% for c in categorias_despesa %}
-            <span class="counter-pill" style="border-color:var(--coral); display:flex; align-items:center; gap: 6px; position:relative;">
-                {{ c.nome }}
-                <small style="opacity: 0.6;">
-                    {% if 'essencial' in c.tipo or c.tipo == 'despesa' %}(Essencial)
-                    {% elif 'lazer' in c.tipo %}(Lazer)
-                    {% elif 'futuro' in c.tipo %}(Futuro)
+            <span class="counter-pill" style="display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px;">
+                <strong>{{ c.nome }}</strong>
+                <small style="opacity: 0.7; font-size: 0.75rem;">
+                    {% if 'essencial' in c.tipo or c.tipo == 'despesa' %}🏠 Essencial
+                    {% elif 'lazer' in c.tipo %}🏖️ Lazer
+                    {% elif 'futuro' in c.tipo %}📈 Futuro
                     {% endif %}
                 </small>
                 
-                <button type="button" style="border:none; background:none; cursor:pointer; font-size:0.9rem; margin-left: 4px;" onclick="document.getElementById('dialog-edit-cat-{{c.id}}').showModal()" title="Editar">✏️</button>
+                <button type="button" style="border: none; background: none; cursor: pointer; font-size: 0.85rem; padding: 0 2px; opacity: 0.7;" onclick="document.getElementById('dialog-edit-cat-{{c.id}}').showModal()" title="Editar Categoria">✏️</button>
 
-                <form method="post" action="{{ url_for('delete_categoria', id=c.id) }}" style="display:inline; margin: 0;" onsubmit="return confirmAction(event, 'ATENÇÃO: Apagar esta categoria deixará as contas antigas órfãs. É mais seguro EDITAR o nome. Deseja mesmo excluir?');">
+                <form method="post" action="{{ url_for('delete_categoria', id=c.id) }}" style="display: inline; margin: 0;" onsubmit="return confirmAction(event, 'ATENÇÃO: Apagar esta categoria deixará as contas antigas órfãs. É mais seguro EDITAR o nome. Deseja mesmo excluir?');">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-                    <button type="submit" style="border:none; background:none; color:var(--coral); cursor:pointer; font-weight: bold; font-size: 1rem; padding: 0;" title="Excluir">×</button>
+                    <button type="submit" style="border: none; background: none; color: var(--coral); cursor: pointer; font-weight: bold; font-size: 1rem; padding: 0 2px;" title="Excluir Categoria">×</button>
                 </form>
 
-                <dialog id="dialog-edit-cat-{{c.id}}" style="max-width: 90vw; width: 350px; text-align: left;">
-                    <h3>Editar Categoria</h3>
-                    <form method="post" action="{{ url_for('edit_categoria', id=c.id) }}" class="stack-form" style="margin-top: 15px;">
+                <dialog id="dialog-edit-cat-{{c.id}}" class="global-dialog">
+                    <h3 style="margin-bottom: 16px;">Editar Categoria</h3>
+                    <form method="post" action="{{ url_for('edit_categoria', id=c.id) }}" class="stack-form" style="text-align: left;">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
                         <label>Nome da Categoria <input type="text" name="nome" value="{{ c.nome }}" required></label>
                         <label>Macro-Grupo
                             <select name="macro_grupo">
-                                <option value="essencial" {% if 'essencial' in c.tipo or c.tipo == 'despesa' %}selected{% endif %}>Gasto Essencial</option>
-                                <option value="lazer" {% if 'lazer' in c.tipo %}selected{% endif %}>Lazer e Supérfluos</option>
-                                <option value="futuro" {% if 'futuro' in c.tipo %}selected{% endif %}>Futuro / Dívidas</option>
+                                <option value="essencial" {% if 'essencial' in c.tipo or c.tipo == 'despesa' %}selected{% endif %}>🏠 Gasto Essencial</option>
+                                <option value="lazer" {% if 'lazer' in c.tipo %}selected{% endif %}>🏖️ Lazer e Supérfluos</option>
+                                <option value="futuro" {% if 'futuro' in c.tipo %}selected{% endif %}>📈 Futuro / Dívidas</option>
                             </select>
                         </label>
-                        <div style="display:flex; gap:10px; margin-top:12px;">
-                            <button type="submit" class="primary-button">Salvar Alterações</button>
-                            <button type="button" class="ghost-button" onclick="this.closest('dialog').close()">Cancelar</button>
+                        <div class="dialog-buttons">
+                            <button type="button" class="ghost-button" onclick="this.closest('dialog').close()" style="flex: 1;">Cancelar</button>
+                            <button type="submit" class="primary-button" style="flex: 1;">Salvar Alterações</button>
                         </div>
                     </form>
                 </dialog>
@@ -73,35 +85,45 @@
         </div>
     </article>
 
+    <!-- Painel 2: Categorias de Receita -->
     <article class="panel">
-        <div class="panel-heading"><h2>Categorias de Receita</h2></div>
-        <form method="post" action="{{ url_for('add_categoria') }}" class="stack-form" style="margin-bottom:14px;">
+        <div class="panel-heading">
+            <div>
+                <h2>Categorias de Receita</h2>
+                <p style="color: var(--muted); font-size: 0.85rem; margin: 2px 0 0 0;">Origens de entrada de dinheiro</p>
+            </div>
+        </div>
+        
+        <form method="post" action="{{ url_for('add_categoria') }}" class="stack-form" style="margin-bottom: 20px;">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
             <input type="hidden" name="tipo" value="receita"/>
-            <label>Nova Origem <input type="text" name="nome" placeholder="Ex: Vendas Online..." required></label>
-            <button type="submit" class="ghost-button" style="color: var(--green); border-color: var(--green);">Adicionar</button>
+            <label>
+                Nova Origem de Receita
+                <input type="text" name="nome" placeholder="Ex: Salário, Rendimentos, Freelas..." required>
+            </label>
+            <button type="submit" class="ghost-button" style="color: var(--green); border-color: rgba(16,185,129,0.3); width: 100%; justify-content: center;">+ Adicionar Origem</button>
         </form>
         
-        <div style="max-height: 200px; overflow-y:auto; display:flex; flex-wrap:wrap; gap:8px;">
+        <div style="max-height: 240px; overflow-y: auto; display: flex; flex-wrap: wrap; gap: 8px; padding: 4px;">
             {% for c in categorias_receita %}
-            <span class="counter-pill" style="border-color:var(--green); display:flex; align-items:center; gap: 6px; position:relative;">
-                {{ c.nome }} 
+            <span class="counter-pill" style="border-color: rgba(16,185,129,0.3); display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px;">
+                <strong>{{ c.nome }}</strong>
                 
-                <button type="button" style="border:none; background:none; cursor:pointer; font-size:0.9rem; margin-left: 4px;" onclick="document.getElementById('dialog-edit-cat-{{c.id}}').showModal()" title="Editar">✏️</button>
+                <button type="button" style="border: none; background: none; cursor: pointer; font-size: 0.85rem; padding: 0 2px; opacity: 0.7;" onclick="document.getElementById('dialog-edit-cat-{{c.id}}').showModal()" title="Editar Origem">✏️</button>
 
-                <form method="post" action="{{ url_for('delete_categoria', id=c.id) }}" style="display:inline; margin: 0;" onsubmit="return confirmAction(event, 'Apagar esta origem de receita? Recomendamos apenas editar o nome.');">
+                <form method="post" action="{{ url_for('delete_categoria', id=c.id) }}" style="display: inline; margin: 0;" onsubmit="return confirmAction(event, 'Apagar esta origem de receita? Recomendamos apenas editar o nome.');">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-                    <button type="submit" style="border:none; background:none; color:var(--green); cursor:pointer; font-weight: bold; font-size: 1rem; padding: 0;" title="Excluir">×</button>
+                    <button type="submit" style="border: none; background: none; color: var(--green); cursor: pointer; font-weight: bold; font-size: 1rem; padding: 0 2px;" title="Excluir">×</button>
                 </form>
 
-                <dialog id="dialog-edit-cat-{{c.id}}" style="max-width: 90vw; width: 350px; text-align: left;">
-                    <h3>Editar Origem de Receita</h3>
-                    <form method="post" action="{{ url_for('edit_categoria', id=c.id) }}" class="stack-form" style="margin-top: 15px;">
+                <dialog id="dialog-edit-cat-{{c.id}}" class="global-dialog">
+                    <h3 style="margin-bottom: 16px;">Editar Origem de Receita</h3>
+                    <form method="post" action="{{ url_for('edit_categoria', id=c.id) }}" class="stack-form" style="text-align: left;">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
                         <label>Nome da Origem <input type="text" name="nome" value="{{ c.nome }}" required></label>
-                        <div style="display:flex; gap:10px; margin-top:12px;">
-                            <button type="submit" class="primary-button">Salvar Alterações</button>
-                            <button type="button" class="ghost-button" onclick="this.closest('dialog').close()">Cancelar</button>
+                        <div class="dialog-buttons">
+                            <button type="button" class="ghost-button" onclick="this.closest('dialog').close()" style="flex: 1;">Cancelar</button>
+                            <button type="submit" class="primary-button" style="flex: 1;">Salvar Alterações</button>
                         </div>
                     </form>
                 </dialog>
@@ -110,30 +132,62 @@
         </div>
     </article>
 
+    <!-- Painel 3: Gestão de Contas de Usuários -->
     <article class="panel" style="grid-column: 1 / -1;">
-        <div class="panel-heading"><h2>Gestão de Contas</h2></div>
-        <form method="post" action="{{ url_for('add_user') }}" class="stack-form" style="display: grid; grid-template-columns: 1fr 1fr 100px 150px; gap: 14px; align-items: end;">
+        <div class="panel-heading">
+            <div>
+                <h2>Gestão de Contas & Usuários</h2>
+                <p style="color: var(--muted); font-size: 0.85rem; margin: 2px 0 0 0;">Controle quem pode acessar o sistema</p>
+            </div>
+        </div>
+        
+        <form method="post" action="{{ url_for('add_user') }}" class="stack-form" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)) 140px; gap: 14px; align-items: end;">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-            <label>Novo Usuário <input type="text" name="username" required></label>
-            <label>Senha Inicial <input type="text" name="senha" required></label>
-            <label style="display: flex; gap: 8px; align-items: center; height: 46px;"><input type="checkbox" name="is_admin" value="sim"> É Admin?</label>
-            <button type="submit" class="primary-button" style="height: 46px;">Criar Conta</button>
+            <label>Novo Usuário <input type="text" name="username" placeholder="Nome de usuário" required></label>
+            <label>Senha Inicial <input type="text" name="senha" placeholder="Senha temporária" required></label>
+            <label style="display: flex; gap: 8px; align-items: center; height: 50px; cursor: pointer;">
+                <input type="checkbox" name="is_admin" value="sim" style="width: 18px; height: 18px;"> 
+                <span>Perfil Administrador</span>
+            </label>
+            <button type="submit" class="primary-button" style="height: 50px;">Criar Conta</button>
         </form>
 
         <div class="table-wrap" style="margin-top: 24px;">
             <table>
-                <thead><tr><th>Usuário</th><th>Nível</th><th>Ações</th></tr></thead>
+                <thead>
+                    <tr>
+                        <th>Usuário</th>
+                        <th>Nível de Permissão</th>
+                        <th style="text-align: center;">Ações</th>
+                    </tr>
+                </thead>
                 <tbody>
                     {% for u in usuarios %}
                     <tr>
-                        <td><strong>{{ u.username }}</strong></td>
-                        <td>{% if u.is_admin %}Administrador{% else %}Comum{% endif %}</td>
                         <td>
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <div style="width: 34px; height: 34px; border-radius: 50%; background: rgba(59,130,246,0.1); color: var(--primary); display: flex; align-items: center; justify-content: center; font-weight: 700;">
+                                    {{ u.username[0] | upper }}
+                                </div>
+                                <strong>{{ u.username }}</strong>
+                            </div>
+                        </td>
+                        <td>
+                            {% if u.is_admin %}
+                            <span class="counter-pill" style="background: rgba(37,99,235,0.1); color: var(--primary); border-color: rgba(37,99,235,0.2);">🛡️ Administrador</span>
+                            {% else %}
+                            <span class="counter-pill">👤 Usuário Comum</span>
+                            {% endif %}
+                        </td>
+                        <td style="text-align: center;">
                             {% if u.id != session.user_id %}
-                            <form method="post" action="{{ url_for('delete_user', id=u.id) }}" style="display:inline;" onsubmit="return confirmAction(event, 'ALERTA MÁXIMO: Isso apagará TODOS os dados, contas, cartões e investimentos deste usuário para sempre. Deseja mesmo continuar?');">
-                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/><button type="submit" class="ghost-button danger-button">Excluir Conta</button>
+                            <form method="post" action="{{ url_for('delete_user', id=u.id) }}" style="display: inline;" onsubmit="return confirmAction(event, 'ALERTA MÁXIMO: Isso apagará TODOS os dados, contas, cartões e investimentos deste usuário para sempre. Deseja mesmo continuar?');">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                                <button type="submit" class="ghost-button danger-button" style="padding: 6px 14px; font-size: 0.85rem;">Excluir Conta</button>
                             </form>
-                            {% else %}Conta Atual{% endif %}
+                            {% else %}
+                            <span style="color: var(--muted); font-size: 0.85rem; font-weight: 600;">(Sua Sessão Atual)</span>
+                            {% endif %}
                         </td>
                     </tr>
                     {% endfor %}
@@ -141,5 +195,6 @@
             </table>
         </div>
     </article>
+
 </section>
 {% endblock %}

@@ -34,7 +34,10 @@
             
             <div class="mobile-safe-actions">
                 {% set pdf_mes = selected_month if view_mode == 'mensal' else 0 %}
-                <a href="{{ url_for('relatorio_pdf', mes=pdf_mes, ano=selected_year) }}" target="_blank" class="ghost-button" style="text-decoration: none; color: #1a5caf; border-color: #1a5caf; font-weight: bold;">📥 PDF</a>
+                <a href="{{ url_for('relatorio_pdf', mes=pdf_mes, ano=selected_year) }}" target="_blank" class="ghost-button" style="text-decoration: none; color: var(--primary); border-color: rgba(59,130,246,0.3); font-weight: 700;">📥 Relatório PDF</a>
+                {% if session.get('is_admin') %}
+                <a href="{{ url_for('configuracoes') }}" class="ghost-button" style="text-decoration: none;">⚙️ Admin</a>
+                {% endif %}
                 <a href="{{ url_for('perfil') }}" class="ghost-button" style="text-decoration: none;">👤 Perfil</a>
                 <a href="{{ url_for('logout') }}" class="ghost-button danger-button" style="text-decoration: none;">🚪 Sair</a>
             </div>
@@ -65,12 +68,42 @@
     <span id="metrics-toggle-text">👁️ Ver Resumo Financeiro</span><span id="metrics-toggle-icon">▼</span>
 </button>
 
-<section class="metric-grid" id="metricGrid" style="margin-top: 15px;">
-    <article class="metric-card accent-green"><span class="metric-label">Receitas</span><strong class="metric-value text-profit hide-val">{{ total_receitas|brl }}</strong></article>
-    <article class="metric-card accent-coral"><span class="metric-label">Pagamentos</span><strong class="metric-value text-cost hide-val">{{ total_contas_pagas|brl }}</strong></article>
-    <article class="metric-card"><span class="metric-label">Pendentes</span><strong class="metric-value hide-val" style="color: var(--gold);">{{ total_contas_pendentes|brl }}</strong></article>
-    <article class="metric-card accent-gold"><span class="metric-label">Investimentos</span><strong class="metric-value hide-val" style="color: var(--gold);">{{ total_investido|brl }}</strong></article>
-    <article class="metric-card"><span class="metric-label">Saldo em Conta</span><strong class="metric-value hide-val {% if saldo_consolidado >= 0 %}text-profit{% else %}text-cost{% endif %}">{{ saldo_consolidado|brl }}</strong></article>
+<section class="metric-grid" id="metricGrid" style="margin-top: 18px;">
+    <article class="metric-card accent-green">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span class="metric-label">Receitas</span>
+            <span style="font-size: 1.15rem; opacity: 0.85;">📈</span>
+        </div>
+        <strong class="metric-value text-profit hide-val">{{ total_receitas|brl }}</strong>
+    </article>
+    <article class="metric-card accent-coral">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span class="metric-label">Pagamentos</span>
+            <span style="font-size: 1.15rem; opacity: 0.85;">📉</span>
+        </div>
+        <strong class="metric-value text-cost hide-val">{{ total_contas_pagas|brl }}</strong>
+    </article>
+    <article class="metric-card">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span class="metric-label">Pendentes</span>
+            <span style="font-size: 1.15rem; opacity: 0.85;">⏳</span>
+        </div>
+        <strong class="metric-value hide-val" style="color: var(--gold);">{{ total_contas_pendentes|brl }}</strong>
+    </article>
+    <article class="metric-card accent-gold">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span class="metric-label">Investimentos</span>
+            <span style="font-size: 1.15rem; opacity: 0.85;">💎</span>
+        </div>
+        <strong class="metric-value hide-val" style="color: var(--gold);">{{ total_investido|brl }}</strong>
+    </article>
+    <article class="metric-card">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span class="metric-label">Saldo em Conta</span>
+            <span style="font-size: 1.15rem; opacity: 0.85;">💰</span>
+        </div>
+        <strong class="metric-value hide-val {% if saldo_consolidado >= 0 %}text-profit{% else %}text-cost{% endif %}">{{ saldo_consolidado|brl }}</strong>
+    </article>
 </section>
 
 <div id="tab-visao" class="tab-content fade-in">

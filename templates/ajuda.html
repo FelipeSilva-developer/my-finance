@@ -1,49 +1,204 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="header-actions" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-    <h2>Guia Especialista de Uso</h2>
-    <a href="{{ url_for('dashboard') }}" class="btn btn-secondary" style="padding: 10px; background: white; border: 1px solid #ccc; border-radius: 8px; text-decoration: none; color: black; font-weight: bold;">Voltar ao Início</a>
+<div class="help-hero">
+    <div class="help-header-top">
+        <div>
+            <p class="eyebrow">Central de Conhecimento</p>
+            <h1>Guia Prático & Dicas de Especialista</h1>
+        </div>
+        <a href="{{ url_for('dashboard') }}" class="ghost-button" style="text-decoration: none; font-size: 0.95rem;">
+            <span>← Voltar ao Início</span>
+        </a>
+    </div>
+
+    <!-- Barra de Busca Instantânea -->
+    <div class="help-search-box">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="helpSearch" onkeyup="filterHelp()" placeholder="Pesquise por tópico, dúvida ou funcionalidade (ex: cartão, 50/30/20, aposentadoria)...">
+    </div>
 </div>
 
-<div class="help-section">
-    <h3>📊 Visão Geral e Orçamentos</h3>
-    <p>A aba principal (Visão Geral) é o seu painel de controle. Ela diz para onde está indo o seu dinheiro.</p>
-    <ul>
-        <li><strong>Orçamento Automático (A Mágica):</strong> Insira sua renda na calculadora e escolha um perfil (Ex: Regra 50/30/20). O sistema calcula os valores ideais para Essenciais, Lazer e Futuro e apresenta um botão <strong>"Aplicar e Salvar Automaticamente"</strong>. Quando você clica, ele preenche os limites para cada categoria do seu sistema de forma automática e inteligente!</li>
-        <li><strong>Como as Categorias são divididas?</strong> No painel de Administração, ao criar uma Categoria de Despesa, o administrador escolhe qual é o "Macro-Grupo" dela. O botão de Automação lê essa informação para dividir o dinheiro corretamente.</li>
-        <li><strong>Limites Manuais:</strong> Se não quiser a matemática automática, basta adicionar regras isoladas. Se gastar demais, a barrinha fica vermelha!</li>
-    </ul>
+<div class="help-grid" id="helpGrid">
+    
+    <!-- Card 1: Visão Geral e Orçamentos -->
+    <article class="help-card" data-keywords="orçamento orcamento 50/30/20 visao geral metas limites gasto inteligência renda">
+        <div class="help-card-header">
+            <div class="help-card-icon">📊</div>
+            <div>
+                <h2 class="help-card-title">Visão Geral e Orçamento Inteligente</h2>
+                <span class="eyebrow" style="margin: 0;">Planejamento Financeiro</span>
+            </div>
+        </div>
+        <p>A aba principal é o seu centro de controle, demonstrando em tempo real para onde está fluindo cada centavo do seu dinheiro.</p>
+        
+        <ul class="help-tip-list">
+            <li class="help-tip-item">
+                <span class="help-tip-badge badge-blue">Mágica da Automação</span>
+                <div>Insira sua renda líquida e escolha uma estratégia (ex: <strong>50% Essenciais, 30% Lazer, 20% Futuro</strong>). Clique em <em>"Aplicar e Salvar Limites Automaticamente"</em> e o sistema divide seus tetos de gastos de acordo com os macro-grupos cadastrados.</div>
+            </li>
+            <li class="help-tip-item">
+                <span class="help-tip-badge badge-gold">Limites Manuais</span>
+                <div>Você também pode fixar limites individuais por categoria. Se o limite estiver próximo ou for ultrapassado, as barras de progresso mudam de cor para alertar você instantaneamente.</div>
+            </li>
+        </ul>
+    </article>
+
+    <!-- Card 2: Receitas -->
+    <article class="help-card" data-keywords="receitas salário salario entradas ganhos freela dinheiro">
+        <div class="help-card-header">
+            <div class="help-card-icon" style="background: rgba(16, 185, 129, 0.1); color: var(--green);">📥</div>
+            <div>
+                <h2 class="help-card-title">Receitas & Fluxo de Caixa</h2>
+                <span class="eyebrow" style="margin: 0;">Entradas de Recursos</span>
+            </div>
+        </div>
+        <p>Mantenha registro transparente de todas as fontes de renda e acompanhe o impacto imediato no seu saldo consolidado.</p>
+        
+        <ul class="help-tip-list">
+            <li class="help-tip-item">
+                <span class="help-tip-badge badge-green">Registro Rápido</span>
+                <div>Cadastre salários, bônus, rendimentos ou freelas. Ao lançar uma receita, o saldo consolidado do mês é atualizado automaticamente.</div>
+            </li>
+            <li class="help-tip-item">
+                <span class="help-tip-badge badge-blue">Filtros & Edição</span>
+                <div>Use a barra de pesquisa ou a ordenação das colunas para auditar entradas passadas. Caso erre algum valor, edite facilmente com o botão ✏️.</div>
+            </li>
+        </ul>
+    </article>
+
+    <!-- Card 3: Contas e Dívidas de Terceiros -->
+    <article class="help-card" data-keywords="contas boleto divida terceiros responsavel assinatura parcelas fixas luz aluguel">
+        <div class="help-card-header">
+            <div class="help-card-icon" style="background: rgba(245, 158, 11, 0.1); color: var(--gold);">⏳</div>
+            <div>
+                <h2 class="help-card-title">Contas a Pagar & Dívidas de Terceiros</h2>
+                <span class="eyebrow" style="margin: 0;">Compromissos & Boletos</span>
+            </div>
+        </div>
+        <p>O coração da organização: planeje compras à vista, parcelamentos longos e despesas contínuas.</p>
+        
+        <ul class="help-tip-list">
+            <li class="help-tip-item">
+                <span class="help-tip-badge badge-gold">O Truque do Responsável</span>
+                <div>Emprestou o cartão ou comprou algo para um parente/amigo? Preencha o campo <strong>Responsável</strong> (ex: <em>"Tia Maria"</em>). O nome aparecerá no cronograma e na busca, permitindo cobrar com exatidão sem misturar com seus gastos pessoais!</div>
+            </li>
+            <li class="help-tip-item">
+                <span class="help-tip-badge badge-coral">Assinaturas Contínuas</span>
+                <div>Para contas fixas como Netflix, água, internet e luz, escolha o tipo <strong>"Assinatura Mensal"</strong>. O sistema projeta automaticamente os próximos 60 meses para você não ter retrabalho todo mês.</div>
+            </li>
+        </ul>
+    </article>
+
+    <!-- Card 4: Cartões de Crédito -->
+    <article class="help-card" data-keywords="cartão cartao faturas parcelamento limite credito">
+        <div class="help-card-header">
+            <div class="help-card-icon" style="background: rgba(59, 130, 246, 0.1); color: var(--primary);">💳</div>
+            <div>
+                <h2 class="help-card-title">Cartões de Crédito & Faturas</h2>
+                <span class="eyebrow" style="margin: 0;">Controle de Crédito</span>
+            </div>
+        </div>
+        <p>Evite surpresas no fim do mês acompanhando as parcelas futuras e o percentual de uso de cada limite.</p>
+        
+        <ul class="help-tip-list">
+            <li class="help-tip-item">
+                <span class="help-tip-badge badge-blue">Parcelamento Inteligente</span>
+                <div>Ao lançar uma compra parcelada (ex: 10x), o sistema distribui o valor exato nas faturas dos próximos 10 meses respeitando o dia de fechamento do cartão.</div>
+            </li>
+            <li class="help-tip-item">
+                <span class="help-tip-badge badge-green">Termômetro de Limites</span>
+                <div>Visualize em barras coloridas quanto do seu limite global já está comprometido para nunca estourar o orçamento de crédito.</div>
+            </li>
+        </ul>
+    </article>
+
+    <!-- Card 5: Metas e Aposentadoria -->
+    <article class="help-card" data-keywords="metas patrimônio patrimonio aposentadoria juros compostos simulador futuro">
+        <div class="help-card-header">
+            <div class="help-card-icon" style="background: rgba(16, 185, 129, 0.1); color: var(--green);">🎯</div>
+            <div>
+                <h2 class="help-card-title">Metas & Aposentadoria com Juros Reais</h2>
+                <span class="eyebrow" style="margin: 0;">Construção de Patrimônio</span>
+            </div>
+        </div>
+        <p>Transforme objetivos de vida em planos quantificáveis com matemática financeira realista.</p>
+        
+        <ul class="help-tip-list">
+            <li class="help-tip-item">
+                <span class="help-tip-badge badge-green">Simulador com Inflação Descontada</span>
+                <div>Deseja uma renda passiva mensal vitalícia no futuro? O simulador calcula o patrimônio necessário e o aporte mensal ideal considerando rendimentos seguros <strong>já descontada a inflação</strong> do período.</div>
+            </li>
+            <li class="help-tip-item">
+                <span class="help-tip-badge badge-gold">Vinculação de Investimentos</span>
+                <div>Cada investimento registrado (Tesouro, CDB, Ações) pode ser associado a uma meta (Reserva de Emergência, Carro Novo, Casa), preenchendo a barra de progresso visualmente.</div>
+            </li>
+        </ul>
+    </article>
+
+    <!-- Card 6: Instalação PWA (Card Destaque) -->
+    <article class="help-card help-highlight-card" data-keywords="app celular instalar pwa iphone android safari chrome tela cheia">
+        <div class="help-card-header">
+            <div class="help-card-icon" style="background: rgba(16, 185, 129, 0.2); color: var(--green);">📲</div>
+            <div>
+                <h2 class="help-card-title">Dica Especialista: Instale como App Nativo no Celular</h2>
+                <span class="eyebrow" style="margin: 0;">Experiência Mobile PWA</span>
+            </div>
+        </div>
+        <p>Você não precisa depender do navegador! O My Finance é um <strong>Progressive Web App (PWA)</strong> e funciona em tela cheia direto na tela inicial do seu celular.</p>
+        
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-top: 12px;">
+            <div class="help-tip-item" style="background: rgba(255, 255, 255, 0.7);">
+                <strong style="color: var(--primary);">🍎 No iPhone (iOS):</strong>
+                <ol style="margin: 8px 0 0 18px; padding: 0; font-size: 0.85rem; color: var(--muted); line-height: 1.6;">
+                    <li>Abra o link no navegador <strong>Safari</strong></li>
+                    <li>Toque no botão de <strong>Compartilhar</strong> (ícone do quadrado com a seta para cima)</li>
+                    <li>Role para baixo e selecione <strong>"Adicionar à Tela de Início"</strong></li>
+                </ol>
+            </div>
+            <div class="help-tip-item" style="background: rgba(255, 255, 255, 0.7);">
+                <strong style="color: var(--green);">🤖 No Android:</strong>
+                <ol style="margin: 8px 0 0 18px; padding: 0; font-size: 0.85rem; color: var(--muted); line-height: 1.6;">
+                    <li>Abra o link no <strong>Google Chrome</strong></li>
+                    <li>Toque na barra azul no topo <em>"📲 Clique aqui para Instalar o App"</em></li>
+                    <li>Ou toque nos 3 pontinhos do Chrome e escolha <strong>"Instalar aplicativo"</strong></li>
+                </ol>
+            </div>
+        </div>
+    </article>
+
 </div>
 
-<div class="help-section">
-    <h3>📥 Receitas (Entradas de Dinheiro)</h3>
-    <p>Separamos as receitas em uma aba própria para manter a sua Visão Geral focada em gráficos.</p>
-    <ul>
-        <li><strong>Registrar Ganhos:</strong> Insira seu salário, vendas extras ou freelas aqui. Ao adicionar uma receita, seu saldo consolidado global aumenta.</li>
-    </ul>
+<!-- Mensagem quando busca não retornar nada -->
+<div id="help-empty-state" style="display: none; text-align: center; padding: 60px 20px; background: var(--paper); border-radius: var(--radius-xl); margin-top: 20px;">
+    <div style="font-size: 3rem; margin-bottom: 12px;">🔎</div>
+    <h3>Nenhum tópico localizado</h3>
+    <p style="color: var(--muted); margin-top: 6px;">Tente pesquisar com outros termos como "cartão", "receita", "meta" ou "orçamento".</p>
+    <button type="button" class="ghost-button" onclick="document.getElementById('helpSearch').value=''; filterHelp();" style="margin-top: 12px;">Limpar Busca</button>
 </div>
 
-<div class="help-section">
-    <h3>⏳ Contas e 💳 Cartões (O Truque do Responsável)</h3>
-    <p>O coração do sistema financeiro. Aqui lança o que você deve ao mundo (ou o que os outros devem a você!).</p>
-    <ul>
-        <li><strong>Dívida de Terceiros:</strong> Quando for lançar uma despesa ou compra de cartão, verá o campo "(Opcional) Responsável". Use isso quando alguém pedir o seu cartão emprestado. O nome aparecerá na listagem, permitindo pesquisar pela lupa e ver exatamente quanto essa pessoa te deve!</li>
-        <li><strong>Assinatura Contínua:</strong> Escolha este tipo para contas de Netflix, Água e Celular. O sistema registra automaticamente a conta para os próximos 5 anos (60 meses) para você nunca mais ter de digitar de novo.</li>
-    </ul>
-</div>
+<script>
+function filterHelp() {
+    const term = document.getElementById('helpSearch').value.toLowerCase().trim();
+    const cards = document.querySelectorAll('.help-card');
+    let hasVisible = false;
 
-<div class="help-section">
-    <h3>🎯 Patrimônio e Aposentadoria</h3>
-    <p>A aba onde os sonhos ganham um plano de ação real.</p>
-    <ul>
-        <li><strong>Simulador com Juros Reais:</strong> Quer ganhar R$ 5.000 por mês daqui a 20 anos? Preencha os campos. O sistema te dá a resposta baseada em rendimentos seguros <strong>já descontados da inflação do período</strong>, dizendo qual o seu Aporte Ideal por mês.</li>
-        <li><strong>Metas Visuais:</strong> Adicione uma meta e lance um novo Investimento. O sistema encherá a sua barra de progresso automaticamente.</li>
-    </ul>
-</div>
+    cards.forEach(card => {
+        const text = card.textContent.toLowerCase();
+        const keywords = (card.getAttribute('data-keywords') || '').toLowerCase();
+        
+        if (text.includes(term) || keywords.includes(term)) {
+            card.style.display = 'flex';
+            hasVisible = true;
+        } else {
+            card.style.display = 'none';
+        }
+    });
 
-<div class="help-section" style="background-color: rgba(15, 138, 99, 0.05); border-left: 4px solid var(--green);">
-    <h3>📲 Dica Especialista: Instale o App</h3>
-    <p>Se abrir o sistema no navegador do celular (Safari ou Chrome), verá uma barra no topo indicando a Instalação (ou o passo a passo no caso do iPhone). Siga as instruções para que o sistema se comporte como um App nativo, com ícone na sua tela principal e tela cheia!</p>
-</div>
+    const emptyState = document.getElementById('help-empty-state');
+    if (emptyState) {
+        emptyState.style.display = hasVisible ? 'none' : 'block';
+    }
+}
+</script>
 {% endblock %}
