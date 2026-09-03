@@ -71,6 +71,7 @@ class User(db.Model):
     cartoes = db.relationship('CartaoCredito', backref='user', lazy=True, cascade="all, delete-orphan")
     despesas_cartao = db.relationship('DespesaCartao', backref='user', lazy=True, cascade="all, delete-orphan")
     orcamentos = db.relationship('OrcamentoMensal', backref='user', lazy=True, cascade="all, delete-orphan")
+    dividas = db.relationship('Divida', backref='user', lazy=True, cascade="all, delete-orphan")
 
 class Categoria(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -112,6 +113,33 @@ class MetaPatrimonial(db.Model):
     valor_alvo = db.Column(db.Numeric(12, 2), nullable=False, default=ZERO)
     prazo_meses = db.Column(db.Integer, nullable=False, default=12)
     aportes = db.relationship('Investimento', backref='meta', lazy=True)
+
+class Divida(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    tipo = db.Column(db.String(20), nullable=False, default='eu_devo') # 'eu_devo' (Minha dívida) ou 'me_devem' (Emprestei/A receber)
+    descricao = db.Column(db.String(120), nullable=False)
+    credor = db.Column(db.String(80), nullable=True) # Banco, Financeira ou Pessoa
+    valor_total = db.Column(db.Numeric(12, 2), nullable=False, default=ZERO)
+    valor_pago = db.Column(db.Numeric(12, 2), nullable=False, default=ZERO)
+    total_parcelas = db.Column(db.Integer, nullable=False, default=1)
+    parcelas_pagas = db.Column(db.Integer, nullable=False, default=0)
+    valor_parcela = db.Column(db.Numeric(12, 2), nullable=False, default=ZERO)
+    data_vencimento = db.Column(db.Date, nullable=True)
+    quitada = db.Column(db.Boolean, nullable=False, default=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=True)
+
+    @property
+    def saldo_devedor(self):
+        restante = to_decimal(self.valor_total) - to_decimal(self.valor_pago)
+        return restante if restante > ZERO else ZERO
+
+    @property
+    def pct_pago(self):
+        total = to_decimal(self.valor_total)
+        if total <= ZERO: return 100
+        pct = (to_decimal(self.valor_pago) / total) * 100
+        return int(min(100, max(0, pct)))
 
 class Investimento(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -380,6 +408,19 @@ def dashboard():
         for dc_item in despesas_cartao:
             if dc_item.mes_fatura: anual_despesas[dc_item.mes_fatura - 1] += float(to_decimal(dc_item.valor))
 
+    dividas_db = Divida.query.filter_by(user_id=uid).order_by(Divida.quitada.asc(), Divida.id.desc()).all()
+    minhas_dividas = [d for d in dividas_db if d.tipo == 'eu_devo']
+    total_devo_original = sum([to_decimal(d.valor_total) for d in minhas_dividas])
+    total_devo_pago = sum([to_decimal(d.valor_pago) for d in minhas_dividas])
+    total_devo_saldo = sum([d.saldo_devedor for d in minhas_dividas if not d.quitada])
+    pct_devo_pago = int((total_devo_pago / total_devo_original * 100)) if total_devo_original > ZERO else 0
+
+    me_devem_dividas = [d for d in dividas_db if d.tipo == 'me_devem']
+    total_receber_original = sum([to_decimal(d.valor_total) for d in me_devem_dividas])
+    total_receber_pago = sum([to_decimal(d.valor_pago) for d in me_devem_dividas])
+    total_receber_saldo = sum([d.saldo_devedor for d in me_devem_dividas if not d.quitada])
+    pct_receber_pago = int((total_receber_pago / total_receber_original * 100)) if total_receber_original > ZERO else 0
+
     meses_nomes = {1: "Janeiro", 2: "Fevereiro", 3: "Março", 4: "Abril", 5: "Maio", 6: "Junho", 7: "Julho", 8: "Agosto", 9: "Setembro", 10: "Outubro", 11: "Novembro", 12: "Dezembro"}
 
     return render_template(
@@ -391,7 +432,12 @@ def dashboard():
         chart_labels_receitas=chart_labels_receitas, chart_data_receitas=chart_data_receitas,
         view_mode=view_mode, selected_month=selected_month, selected_year=selected_year, meses_nomes=meses_nomes, hoje=hoje,
         categorias_despesa=categorias_despesa, categorias_receita=categorias_receita, cartoes=cartoes, despesas_cartao=despesas_cartao, 
-        current_tab=current_tab, anual_receitas=anual_receitas, anual_despesas=anual_despesas, metas=metas_db
+        current_tab=current_tab, anual_receitas=anual_receitas, anual_despesas=anual_despesas, metas=metas_db,
+        dividas=dividas_db, minhas_dividas=minhas_dividas, me_devem_dividas=me_devem_dividas,
+        total_devo_original=total_devo_original, total_devo_pago=total_devo_pago,
+        total_devo_saldo=total_devo_saldo, pct_devo_pago=pct_devo_pago,
+        total_receber_original=total_receber_original, total_receber_pago=total_receber_pago,
+        total_receber_saldo=total_receber_saldo, pct_receber_pago=pct_receber_pago
     )
 
 @app.route("/orcamento/auto", methods=["POST"])
@@ -854,6 +900,97 @@ def delete_meta(id):
     db.session.delete(m)
     db.session.commit()
     return redirect(url_for("dashboard", tab="tab-patrimonio"))
+
+@app.route("/divida/add", methods=["POST"])
+@normal_user_required
+def add_divida():
+    tipo = request.form.get("tipo", "eu_devo")
+    descricao = request.form.get("descricao", "").strip()
+    credor = request.form.get("credor", "").strip()
+    valor_total = to_decimal(request.form.get("valor_total"))
+    valor_pago = to_decimal(request.form.get("valor_pago"))
+    total_parc = int(request.form.get("total_parcelas", 1))
+    parc_pagas = int(request.form.get("parcelas_pagas", 0))
+    valor_parc = to_decimal(request.form.get("valor_parcela"))
+    venc_str = request.form.get("data_vencimento")
+    data_venc = datetime.strptime(venc_str, "%Y-%m-%d").date() if venc_str else None
+
+    if valor_parc <= ZERO and total_parc > 0 and valor_total > ZERO:
+        valor_parc = (valor_total / Decimal(total_parc)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+    quitada = (valor_pago >= valor_total and valor_total > ZERO) or (total_parc > 0 and parc_pagas >= total_parc)
+
+    if descricao and valor_total > ZERO:
+        d = Divida(
+            user_id=session["user_id"],
+            tipo=tipo,
+            descricao=descricao,
+            credor=credor,
+            valor_total=valor_total,
+            valor_pago=valor_pago,
+            total_parcelas=total_parc,
+            parcelas_pagas=parc_pagas,
+            valor_parcela=valor_parc,
+            data_vencimento=data_venc,
+            quitada=quitada
+        )
+        db.session.add(d)
+        db.session.commit()
+        flash("Dívida/Empréstimo registrado com sucesso!", "success")
+    return redirect(url_for("dashboard", tab="tab-dividas"))
+
+@app.route("/divida/<int:id>/pagar", methods=["POST"])
+@normal_user_required
+def amortizar_divida(id):
+    d = Divida.query.filter_by(id=id, user_id=session["user_id"]).first_or_404()
+    valor_abatimento = to_decimal(request.form.get("valor_abater"))
+    marcar_quitada = request.form.get("marcar_quitada") == "sim"
+
+    if marcar_quitada:
+        d.valor_pago = d.valor_total
+        d.parcelas_pagas = d.total_parcelas
+        d.quitada = True
+        flash(f"Parabéns! '{d.descricao}' foi marcada como 100% quitada!", "success")
+    elif valor_abatimento > ZERO:
+        d.valor_pago = to_decimal(d.valor_pago) + valor_abatimento
+        if d.parcelas_pagas < d.total_parcelas:
+            d.parcelas_pagas += 1
+        if d.valor_pago >= d.valor_total:
+            d.quitada = True
+            flash(f"Sensacional! '{d.descricao}' foi totalmente liquidada!", "success")
+        else:
+            flash(f"Abatimento de {brl_filter(valor_abatimento)} registrado com sucesso!", "success")
+    
+    db.session.commit()
+    return redirect(url_for("dashboard", tab="tab-dividas"))
+
+@app.route("/divida/<int:id>/edit", methods=["POST"])
+@normal_user_required
+def edit_divida(id):
+    d = Divida.query.filter_by(id=id, user_id=session["user_id"]).first_or_404()
+    d.tipo = request.form.get("tipo", d.tipo)
+    d.descricao = request.form.get("descricao", "").strip() or d.descricao
+    d.credor = request.form.get("credor", "").strip()
+    d.valor_total = to_decimal(request.form.get("valor_total"))
+    d.valor_pago = to_decimal(request.form.get("valor_pago"))
+    d.total_parcelas = int(request.form.get("total_parcelas", 1))
+    d.parcelas_pagas = int(request.form.get("parcelas_pagas", 0))
+    d.valor_parcela = to_decimal(request.form.get("valor_parcela"))
+    venc_str = request.form.get("data_vencimento")
+    if venc_str: d.data_vencimento = datetime.strptime(venc_str, "%Y-%m-%d").date()
+    d.quitada = (d.valor_pago >= d.valor_total and d.valor_total > ZERO) or (d.total_parcelas > 0 and d.parcelas_pagas >= d.total_parcelas)
+    db.session.commit()
+    flash("Dívida atualizada com sucesso!", "success")
+    return redirect(url_for("dashboard", tab="tab-dividas"))
+
+@app.route("/divida/<int:id>/delete", methods=["POST"])
+@normal_user_required
+def delete_divida(id):
+    d = Divida.query.filter_by(id=id, user_id=session["user_id"]).first_or_404()
+    db.session.delete(d)
+    db.session.commit()
+    flash("Registro de dívida removido.", "info")
+    return redirect(url_for("dashboard", tab="tab-dividas"))
 
 def open_browser(): webbrowser.open("http://127.0.0.1:5005")
 

@@ -53,6 +53,7 @@
         <button class="tab-btn" onclick="switchTab('tab-receitas')">📥 Receitas</button>
         <button class="tab-btn" onclick="switchTab('tab-cronograma')">⏳ Contas {% if alertas %}<span class="tab-badge"></span>{% endif %}</button>
         <button class="tab-btn" onclick="switchTab('tab-cartao')">💳 Cartões</button>
+        <button class="tab-btn" onclick="switchTab('tab-dividas')">💸 Dívidas</button>
         <button class="tab-btn" onclick="switchTab('tab-patrimonio')">🎯 Metas</button>
     </div>
 </section>
@@ -553,11 +554,301 @@
     </section>
 </div>
 
+<div id="tab-dividas" class="tab-content fade-in">
+    <!-- Métricas Resumo de Dívidas -->
+    <section class="metric-grid" style="grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin-bottom: 24px;">
+        <div class="metric-card accent-coral">
+            <span class="metric-label">📉 Quanto Estou Devendo (Saldo Ativo)</span>
+            <div class="metric-value text-cost hide-val">{{ total_devo_saldo | brl }}</div>
+            <small style="color: var(--muted); font-size: 0.8rem;">
+                Total Contratado: <strong class="hide-val">{{ total_devo_original | brl }}</strong>
+            </small>
+        </div>
+
+        <div class="metric-card accent-green">
+            <span class="metric-label">💵 Total Já Pago / Amortizado</span>
+            <div class="metric-value text-profit hide-val">{{ total_devo_pago | brl }}</div>
+            <div style="display: flex; align-items: center; gap: 8px; margin-top: 4px;">
+                <div style="flex: 1; height: 6px; background: rgba(255,255,255,0.08); border-radius: 3px; overflow: hidden;">
+                    <div style="width: {{ pct_devo_pago }}%; height: 100%; background: var(--green);"></div>
+                </div>
+                <small style="color: var(--green); font-weight: 700;">{{ pct_devo_pago }}% quitado</small>
+            </div>
+        </div>
+
+        <div class="metric-card accent-gold">
+            <span class="metric-label">🤝 Empréstimos a Terceiros (A Receber)</span>
+            <div class="metric-value hide-val" style="color: var(--gold);">{{ total_receber_saldo | brl }}</div>
+            <small style="color: var(--muted); font-size: 0.8rem;">
+                Já me pagaram: <strong class="hide-val text-profit">{{ total_receber_pago | brl }}</strong>
+            </small>
+        </div>
+    </section>
+
+    <!-- Formulário & Lista de Dívidas -->
+    <section class="dashboard-grid" style="grid-template-columns: 1fr 1.6fr; align-items: start;">
+        <!-- Painel Cadastro -->
+        <article class="panel">
+            <div class="panel-heading">
+                <div>
+                    <h2>Nova Dívida / Empréstimo</h2>
+                    <p style="color: var(--muted); font-size: 0.85rem; margin: 2px 0 0 0;">Acompanhe o saldo devedor e pagamentos</p>
+                </div>
+            </div>
+
+            <form method="post" action="{{ url_for('add_divida') }}" class="stack-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+
+                <label>Tipo de Registro
+                    <select name="tipo" required>
+                        <option value="eu_devo">🔻 Minha Dívida (Eu Devo para Alguém / Banco)</option>
+                        <option value="me_devem">🔺 Empréstimo a Terceiro (Alguém Me Deve)</option>
+                    </select>
+                </label>
+
+                <label>Descrição
+                    <input type="text" name="descricao" placeholder="Ex: Financiamento Carro, Empréstimo Nubank" required>
+                </label>
+
+                <label>Credor / Devedor (Instituição ou Pessoa)
+                    <input type="text" name="credor" placeholder="Ex: Santander, Caixa, Amigo Carlos">
+                </label>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                    <label>Valor Total (R$)
+                        <input type="text" name="valor_total" class="currency-mask" placeholder="0,00" required>
+                    </label>
+
+                    <label>Já Pago Inicialmente (R$)
+                        <input type="text" name="valor_pago" class="currency-mask" placeholder="0,00" value="0,00">
+                    </label>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                    <label>Total de Parcelas
+                        <input type="number" name="total_parcelas" min="1" value="1" required>
+                    </label>
+
+                    <label>Parcelas Já Pagas
+                        <input type="number" name="parcelas_pagas" min="0" value="0" required>
+                    </label>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                    <label>Valor Parcela (R$) <small style="color:var(--muted); font-size:0.75rem;">(Opcional)</small>
+                        <input type="text" name="valor_parcela" class="currency-mask" placeholder="Auto">
+                    </label>
+
+                    <label>Próximo Vencimento
+                        <input type="date" name="data_vencimento">
+                    </label>
+                </div>
+
+                <button type="submit" class="primary-button" style="margin-top: 10px; width: 100%;">
+                    💾 Salvar Dívida / Empréstimo
+                </button>
+            </form>
+        </article>
+
+        <!-- Painel Lista de Dívidas -->
+        <article class="panel">
+            <div class="panel-heading">
+                <div>
+                    <h2>Seus Registros de Dívidas</h2>
+                    <p style="color: var(--muted); font-size: 0.85rem; margin: 2px 0 0 0;">Histórico e abatimento de valores</p>
+                </div>
+                <span class="counter-pill">{{ dividas|length }} registros</span>
+            </div>
+
+            {% if dividas %}
+            <div style="display: flex; flex-direction: column; gap: 18px;">
+                {% for d in dividas %}
+                <div style="background: rgba(2, 6, 23, 0.45); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 20px; transition: transform 0.2s, border-color 0.2s; position: relative;">
+                    <!-- Topo do Card -->
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px;">
+                        <div>
+                            <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 6px;">
+                                {% if d.tipo == 'eu_devo' %}
+                                <span class="counter-pill" style="background: rgba(244,63,94,0.15); color: #fb7185; border-color: rgba(244,63,94,0.3); font-weight:700;">🔻 EU DEVO</span>
+                                {% else %}
+                                <span class="counter-pill" style="background: rgba(16,185,129,0.15); color: #34d399; border-color: rgba(16,185,129,0.3); font-weight:700;">🔺 A RECEBER</span>
+                                {% endif %}
+
+                                {% if d.quitada %}
+                                <span class="counter-pill" style="background: rgba(16,185,129,0.2); color: #34d399; font-weight:700;">✅ QUITADA</span>
+                                {% else %}
+                                <span class="counter-pill" style="color: var(--gold); border-color: rgba(245,158,11,0.3);">⏳ EM ANDAMENTO</span>
+                                {% endif %}
+                            </div>
+                            <h3 style="margin: 0; font-size: 1.2rem;">{{ d.descricao }}</h3>
+                            {% if d.credor %}
+                            <small style="color: var(--muted); font-size: 0.82rem;">Instituição / Pessoa: <strong>{{ d.credor }}</strong></small>
+                            {% endif %}
+                        </div>
+
+                        <!-- Botões de Ação do Card -->
+                        <div style="display: flex; gap: 6px;">
+                            {% if not d.quitada %}
+                            <button type="button" class="primary-button" style="padding: 6px 14px; font-size: 0.82rem;" onclick="document.getElementById('dialog-abater-{{ d.id }}').showModal()" title="Abater pagamento">
+                                💵 Abater
+                            </button>
+                            {% endif %}
+                            <button type="button" class="ghost-button" style="padding: 6px 10px; font-size: 0.85rem;" onclick="document.getElementById('dialog-edit-divida-{{ d.id }}').showModal()" title="Editar">
+                                ✏️
+                            </button>
+                            <form method="post" action="{{ url_for('delete_divida', id=d.id) }}" onsubmit="return confirmAction(event, 'Deseja excluir permanentemente este registro de dívida?');" style="display: inline;">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                                <button type="submit" class="ghost-button danger-button" style="padding: 6px 10px; font-size: 0.85rem;" title="Excluir">
+                                    🗑️
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Barra de Progresso de Quitação -->
+                    <div style="margin: 14px 0 16px 0;">
+                        <div style="display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 600; margin-bottom: 6px;">
+                            <span style="color: var(--muted);">Progresso de Liquidação</span>
+                            <span style="color: {% if d.quitada %}#34d399{% else %}var(--primary){% endif %}; font-weight: 700;">{{ d.pct_pago }}% pago</span>
+                        </div>
+                        <div style="width: 100%; height: 10px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 5px; overflow: hidden;">
+                            <div style="width: {{ d.pct_pago }}%; height: 100%; background: {% if d.quitada %}var(--green){% else %}linear-gradient(90deg, #3b82f6, #10b981){% endif %}; transition: width 0.4s ease;"></div>
+                        </div>
+                    </div>
+
+                    <!-- Grade com 3 Valores -->
+                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 12px; background: rgba(255,255,255,0.03); border-radius: var(--radius-md); border: 1px solid rgba(255,255,255,0.04); text-align: center;">
+                        <div>
+                            <span style="display: block; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700;">Valor Total</span>
+                            <strong class="hide-val" style="font-size: 1.05rem;">{{ d.valor_total | brl }}</strong>
+                        </div>
+                        <div>
+                            <span style="display: block; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700;">Já Pago</span>
+                            <strong class="hide-val text-profit" style="font-size: 1.05rem;">{{ d.valor_pago | brl }}</strong>
+                        </div>
+                        <div>
+                            <span style="display: block; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700;">Saldo Restante</span>
+                            <strong class="hide-val {% if d.tipo == 'eu_devo' %}text-cost{% else %}text-profit{% endif %}" style="font-size: 1.05rem;">
+                                {{ d.saldo_devedor | brl }}
+                            </strong>
+                        </div>
+                    </div>
+
+                    <!-- Rodapé com Parcelas e Vencimento -->
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; font-size: 0.82rem; color: var(--muted);">
+                        <span>
+                            📦 Parcelas: <strong>{{ d.parcelas_pagas }} de {{ d.total_parcelas }}</strong> pagas
+                            {% if d.valor_parcela > 0 %} ({{ d.valor_parcela | brl }}/mês){% endif %}
+                        </span>
+                        {% if d.data_vencimento %}
+                        <span>
+                            📅 Próximo vencimento: <strong>{{ d.data_vencimento.strftime('%d/%m/%Y') }}</strong>
+                        </span>
+                        {% endif %}
+                    </div>
+
+                    <!-- Modal: Abater / Pagar Parcela -->
+                    <dialog id="dialog-abater-{{ d.id }}">
+                        <h3>💵 Abater Valor em '{{ d.descricao }}'</h3>
+                        <p style="color: var(--muted); font-size: 0.9rem; margin-top: 4px;">
+                            Saldo devedor restante: <strong class="hide-val {% if d.tipo == 'eu_devo' %}text-cost{% else %}text-profit{% endif %}">{{ d.saldo_devedor | brl }}</strong>
+                        </p>
+                        <form method="post" action="{{ url_for('amortizar_divida', id=d.id) }}" class="stack-form" style="margin-top: 16px;">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                            
+                            <label>Valor a Abater / Pagar (R$)
+                                <input type="text" name="valor_abater" class="currency-mask" value="{{ (d.valor_parcela if d.valor_parcela > 0 else d.saldo_devedor) | money_input }}" required>
+                            </label>
+
+                            <label style="display: flex; gap: 8px; align-items: center; cursor: pointer; margin-top: 4px;">
+                                <input type="checkbox" name="marcar_quitada" value="sim" style="width: 18px; height: 18px;">
+                                <span>Marcar dívida como 100% quitada agora</span>
+                            </label>
+
+                            <div style="display: flex; gap: 10px; margin-top: 16px;">
+                                <button type="submit" class="primary-button" style="flex: 1;">Confirmar Pagamento</button>
+                                <button type="button" class="ghost-button" onclick="this.closest('dialog').close()">Cancelar</button>
+                            </div>
+                        </form>
+                    </dialog>
+
+                    <!-- Modal: Editar Dívida -->
+                    <dialog id="dialog-edit-divida-{{ d.id }}">
+                        <h3>✏️ Editar Dívida / Empréstimo</h3>
+                        <form method="post" action="{{ url_for('edit_divida', id=d.id) }}" class="stack-form" style="margin-top: 16px;">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+
+                            <label>Tipo
+                                <select name="tipo">
+                                    <option value="eu_devo" {% if d.tipo == 'eu_devo' %}selected{% endif %}>🔻 Minha Dívida (Eu Devo)</option>
+                                    <option value="me_devem" {% if d.tipo == 'me_devem' %}selected{% endif %}>🔺 Empréstimo a Terceiro (Me Devem)</option>
+                                </select>
+                            </label>
+
+                            <label>Descrição
+                                <input type="text" name="descricao" value="{{ d.descricao }}" required>
+                            </label>
+
+                            <label>Credor / Devedor
+                                <input type="text" name="credor" value="{{ d.credor or '' }}">
+                            </label>
+
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                                <label>Valor Total Contratado (R$)
+                                    <input type="text" name="valor_total" class="currency-mask" value="{{ d.valor_total | money_input }}" required>
+                                </label>
+
+                                <label>Total Já Pago (R$)
+                                    <input type="text" name="valor_pago" class="currency-mask" value="{{ d.valor_pago | money_input }}" required>
+                                </label>
+                            </div>
+
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                                <label>Total de Parcelas
+                                    <input type="number" name="total_parcelas" min="1" value="{{ d.total_parcelas }}" required>
+                                </label>
+
+                                <label>Parcelas Já Pagas
+                                    <input type="number" name="parcelas_pagas" min="0" value="{{ d.parcelas_pagas }}" required>
+                                </label>
+                            </div>
+
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                                <label>Valor da Parcela (R$)
+                                    <input type="text" name="valor_parcela" class="currency-mask" value="{{ d.valor_parcela | money_input }}">
+                                </label>
+
+                                <label>Próximo Vencimento
+                                    <input type="date" name="data_vencimento" value="{{ d.data_vencimento.strftime('%Y-%m-%d') if d.data_vencimento else '' }}">
+                                </label>
+                            </div>
+
+                            <div style="display: flex; gap: 10px; margin-top: 16px;">
+                                <button type="submit" class="primary-button" style="flex: 1;">Salvar Alterações</button>
+                                <button type="button" class="ghost-button" onclick="this.closest('dialog').close()">Cancelar</button>
+                            </div>
+                        </form>
+                    </dialog>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div style="text-align: center; padding: 48px 20px; color: var(--muted);">
+                <div style="font-size: 3rem; margin-bottom: 12px;">🎉</div>
+                <h3 style="color: var(--text); margin-bottom: 6px;">Nenhuma dívida cadastrada</h3>
+                <p style="font-size: 0.95rem; margin: 0;">Você está livre de dívidas registradas ou ainda não cadastrou seus financiamentos e empréstimos.</p>
+            </div>
+            {% endif %}
+        </article>
+    </section>
+</div>
+
 <nav class="bottom-nav">
     <a href="#" class="nav-item active" onclick="switchTab('tab-visao'); return false;"><i>📊</i><span>Visão</span></a>
     <a href="#" class="nav-item" onclick="switchTab('tab-receitas'); return false;"><i>📥</i><span>Receitas</span></a>
     <a href="#" class="nav-item" onclick="switchTab('tab-cronograma'); return false;"><i>⏳{% if alertas %}<span class="tab-badge" style="position:absolute; margin-left:-5px; margin-top:-5px;"></span>{% endif %}</i><span>Contas</span></a>
     <a href="#" class="nav-item" onclick="switchTab('tab-cartao'); return false;"><i>💳</i><span>Cartões</span></a>
+    <a href="#" class="nav-item" onclick="switchTab('tab-dividas'); return false;"><i>💸</i><span>Dívidas</span></a>
     <a href="#" class="nav-item" onclick="switchTab('tab-patrimonio'); return false;"><i>🎯</i><span>Metas</span></a>
 </nav>
 
