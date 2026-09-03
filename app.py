@@ -62,6 +62,8 @@ class User(db.Model):
     username = db.Column(db.String(50), unique=True, nullable=False)
     password_hash = db.Column(db.String(255), nullable=False)
     is_admin = db.Column(db.Boolean, default=False, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=True)
+    last_login = db.Column(db.DateTime, nullable=True)
     movimentacoes = db.relationship('Movimentacao', backref='user', lazy=True, cascade="all, delete-orphan")
     contas = db.relationship('ContaPagar', backref='user', lazy=True, cascade="all, delete-orphan")
     metas = db.relationship('MetaPatrimonial', backref='user', lazy=True, cascade="all, delete-orphan")
@@ -184,6 +186,20 @@ def money_input_filter(value) -> str:
     dec_val = Decimal(str(value)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     return f"{dec_val:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
+@app.template_filter("datetime_br")
+def datetime_br_filter(dt):
+    if not dt: return "-"
+    try:
+        br_tz = pytz.timezone('America/Sao_Paulo')
+        if hasattr(dt, 'tzinfo') and dt.tzinfo is not None:
+            dt = dt.astimezone(br_tz)
+        else:
+            utc_tz = pytz.timezone('UTC')
+            dt = utc_tz.localize(dt).astimezone(br_tz)
+        return dt.strftime("%d/%m/%Y às %H:%M")
+    except Exception:
+        return dt.strftime("%d/%m/%Y %H:%M")
+
 def adicionar_meses(orig_date: date, months: int) -> date:
     target_month = orig_date.month + months
     target_year = orig_date.year + (target_month - 1) // 12
@@ -229,6 +245,8 @@ def login():
         senha = request.form.get("senha")
         user = User.query.filter_by(username=username).first()
         if user and check_password_hash(user.password_hash, senha):
+            user.last_login = datetime.utcnow()
+            db.session.commit()
             session.permanent = True
             session["user_id"] = user.id
             session["username"] = user.username
@@ -506,7 +524,12 @@ def add_user():
     username, senha = request.form.get("username").strip(), request.form.get("senha")
     if username and senha:
         if not User.query.filter_by(username=username).first():
-            db.session.add(User(username=username, password_hash=generate_password_hash(senha), is_admin=(request.form.get("is_admin") == "sim")))
+            db.session.add(User(
+                username=username, 
+                password_hash=generate_password_hash(senha), 
+                is_admin=(request.form.get("is_admin") == "sim"),
+                created_at=datetime.utcnow()
+            ))
             db.session.commit()
             flash("Usuário criado com sucesso!", "success")
         else: flash("Este nome de usuário já existe.", "error")
@@ -836,8 +859,28 @@ def open_browser(): webbrowser.open("http://127.0.0.1:5005")
 
 with app.app_context():
     db.create_all()
+    try:
+        from sqlalchemy import text
+        # Auto-migration segura para PostgreSQL (Supabase)
+        db.session.execute(text('ALTER TABLE "user" ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP'))
+        db.session.execute(text('ALTER TABLE "user" ADD COLUMN IF NOT EXISTS last_login TIMESTAMP WITH TIME ZONE'))
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        # Fallback para SQLite
+        try:
+            db.session.execute(text('ALTER TABLE user ADD COLUMN created_at DATETIME'))
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+        try:
+            db.session.execute(text('ALTER TABLE user ADD COLUMN last_login DATETIME'))
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+
     if User.query.count() == 0:
-        db.session.add(User(username=os.environ.get("ADMIN_USERNAME", "admin"), password_hash=generate_password_hash(os.environ.get("ADMIN_PASSWORD", "senha_segura_123")), is_admin=True))
+        db.session.add(User(username=os.environ.get("ADMIN_USERNAME", "admin"), password_hash=generate_password_hash(os.environ.get("ADMIN_PASSWORD", "senha_segura_123")), is_admin=True, created_at=datetime.utcnow()))
         db.session.commit()
     if Categoria.query.count() == 0:
         for n, t in [('Moradia', 'despesa_essencial'), ('Transporte', 'despesa_essencial'), ('Lazer', 'despesa_lazer'), ('Dívida Terceiros', 'despesa_futuro'), ('Outros', 'despesa_essencial'), ('Salário', 'receita'), ('Renda Extra', 'receita'), ('Investimentos', 'receita')]: db.session.add(Categoria(nome=n, tipo=t))

@@ -158,6 +158,8 @@
                     <tr>
                         <th>Usuário</th>
                         <th>Nível de Permissão</th>
+                        <th>Criado em</th>
+                        <th>Último Acesso</th>
                         <th style="text-align: center;">Ações</th>
                     </tr>
                 </thead>
@@ -177,6 +179,22 @@
                             <span class="counter-pill" style="background: rgba(37,99,235,0.1); color: var(--primary); border-color: rgba(37,99,235,0.2);">🛡️ Administrador</span>
                             {% else %}
                             <span class="counter-pill">👤 Usuário Comum</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span style="font-size: 0.85rem; color: var(--muted); white-space: nowrap;">
+                                📅 {{ u.created_at | datetime_br }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if u.last_login %}
+                            <span style="font-size: 0.85rem; color: #34d399; font-weight: 600; white-space: nowrap;">
+                                🟢 {{ u.last_login | datetime_br }}
+                            </span>
+                            {% else %}
+                            <span style="color: var(--muted); font-size: 0.8rem; font-style: italic;">
+                                ⚪ Nunca acessou
+                            </span>
                             {% endif %}
                         </td>
                         <td style="text-align: center;">
