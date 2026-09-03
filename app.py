@@ -128,6 +128,11 @@ class Divida(db.Model):
     data_vencimento = db.Column(db.Date, nullable=True)
     quitada = db.Column(db.Boolean, nullable=False, default=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=True)
+    valor_acordo = db.Column(db.Numeric(12, 2), nullable=True) # Oferta Serasa / Acordo Certo
+    condicoes_acordo = db.Column(db.String(150), nullable=True) # Ex: À vista no PIX com 80% de desconto
+    validade_acordo = db.Column(db.Date, nullable=True) # Data limite da oferta
+    link_acordo = db.Column(db.String(255), nullable=True) # Link do Serasa / Portal
+    economia_gerada = db.Column(db.Numeric(12, 2), nullable=False, default=ZERO) # Total economizado ao liquidar
 
     @property
     def saldo_devedor(self):
@@ -140,6 +145,23 @@ class Divida(db.Model):
         if total <= ZERO: return 100
         pct = (to_decimal(self.valor_pago) / total) * 100
         return int(min(100, max(0, pct)))
+
+    @property
+    def tem_acordo(self):
+        return self.valor_acordo is not None and to_decimal(self.valor_acordo) > ZERO and not self.quitada
+
+    @property
+    def desconto_acordo_pct(self):
+        if not self.tem_acordo or to_decimal(self.valor_total) <= ZERO: return 0
+        diff = to_decimal(self.valor_total) - to_decimal(self.valor_acordo)
+        if diff <= ZERO: return 0
+        return int((diff / to_decimal(self.valor_total)) * 100)
+
+    @property
+    def economia_acordo(self):
+        if not self.tem_acordo: return ZERO
+        diff = to_decimal(self.valor_total) - to_decimal(self.valor_acordo)
+        return diff if diff > ZERO else ZERO
 
 class Investimento(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -421,6 +443,10 @@ def dashboard():
     total_receber_saldo = sum([d.saldo_devedor for d in me_devem_dividas if not d.quitada])
     pct_receber_pago = int((total_receber_pago / total_receber_original * 100)) if total_receber_original > ZERO else 0
 
+    total_ofertas_acordo = sum([1 for d in minhas_dividas if d.tem_acordo])
+    total_economia_potencial = sum([d.economia_acordo for d in minhas_dividas if d.tem_acordo])
+    total_economia_alcancada = sum([to_decimal(d.economia_gerada) for d in dividas_db if d.quitada and to_decimal(d.economia_gerada) > ZERO])
+
     meses_nomes = {1: "Janeiro", 2: "Fevereiro", 3: "Março", 4: "Abril", 5: "Maio", 6: "Junho", 7: "Julho", 8: "Agosto", 9: "Setembro", 10: "Outubro", 11: "Novembro", 12: "Dezembro"}
 
     return render_template(
@@ -437,7 +463,9 @@ def dashboard():
         total_devo_original=total_devo_original, total_devo_pago=total_devo_pago,
         total_devo_saldo=total_devo_saldo, pct_devo_pago=pct_devo_pago,
         total_receber_original=total_receber_original, total_receber_pago=total_receber_pago,
-        total_receber_saldo=total_receber_saldo, pct_receber_pago=pct_receber_pago
+        total_receber_saldo=total_receber_saldo, pct_receber_pago=pct_receber_pago,
+        total_ofertas_acordo=total_ofertas_acordo, total_economia_potencial=total_economia_potencial,
+        total_economia_alcancada=total_economia_alcancada
     )
 
 @app.route("/orcamento/auto", methods=["POST"])
@@ -920,6 +948,13 @@ def add_divida():
 
     quitada = (valor_pago >= valor_total and valor_total > ZERO) or (total_parc > 0 and parc_pagas >= total_parc)
 
+    v_acordo_str = request.form.get("valor_acordo")
+    valor_acordo = to_decimal(v_acordo_str) if (v_acordo_str and v_acordo_str.strip() != "") else None
+    condicoes_acordo = request.form.get("condicoes_acordo", "").strip() or None
+    val_acordo_str = request.form.get("validade_acordo")
+    validade_acordo = datetime.strptime(val_acordo_str, "%Y-%m-%d").date() if val_acordo_str else None
+    link_acordo = request.form.get("link_acordo", "").strip() or None
+
     if descricao and valor_total > ZERO:
         d = Divida(
             user_id=session["user_id"],
@@ -932,7 +967,11 @@ def add_divida():
             parcelas_pagas=parc_pagas,
             valor_parcela=valor_parc,
             data_vencimento=data_venc,
-            quitada=quitada
+            quitada=quitada,
+            valor_acordo=valor_acordo,
+            condicoes_acordo=condicoes_acordo,
+            validade_acordo=validade_acordo,
+            link_acordo=link_acordo
         )
         db.session.add(d)
         db.session.commit()
@@ -964,6 +1003,20 @@ def amortizar_divida(id):
     db.session.commit()
     return redirect(url_for("dashboard", tab="tab-dividas"))
 
+@app.route("/divida/<int:id>/liquidar_acordo", methods=["POST"])
+@normal_user_required
+def liquidar_acordo_divida(id):
+    d = Divida.query.filter_by(id=id, user_id=session["user_id"]).first_or_404()
+    if d.valor_acordo and to_decimal(d.valor_acordo) > ZERO:
+        economia = to_decimal(d.valor_total) - to_decimal(d.valor_acordo)
+        d.economia_gerada = economia if economia > ZERO else ZERO
+        d.valor_pago = d.valor_acordo
+        d.parcelas_pagas = d.total_parcelas
+        d.quitada = True
+        db.session.commit()
+        flash(f"🎉 Acordo Aceito com Sucesso! Você liquidou a dívida '{d.descricao}' por {brl_filter(d.valor_acordo)} e economizou {brl_filter(d.economia_gerada)}!", "success")
+    return redirect(url_for("dashboard", tab="tab-dividas"))
+
 @app.route("/divida/<int:id>/edit", methods=["POST"])
 @normal_user_required
 def edit_divida(id):
@@ -978,6 +1031,14 @@ def edit_divida(id):
     d.valor_parcela = to_decimal(request.form.get("valor_parcela"))
     venc_str = request.form.get("data_vencimento")
     if venc_str: d.data_vencimento = datetime.strptime(venc_str, "%Y-%m-%d").date()
+    
+    v_acordo_str = request.form.get("valor_acordo")
+    d.valor_acordo = to_decimal(v_acordo_str) if (v_acordo_str and v_acordo_str.strip() != "") else None
+    d.condicoes_acordo = request.form.get("condicoes_acordo", "").strip() or None
+    val_acordo_str = request.form.get("validade_acordo")
+    d.validade_acordo = datetime.strptime(val_acordo_str, "%Y-%m-%d").date() if val_acordo_str else None
+    d.link_acordo = request.form.get("link_acordo", "").strip() or None
+
     d.quitada = (d.valor_pago >= d.valor_total and d.valor_total > ZERO) or (d.total_parcelas > 0 and d.parcelas_pagas >= d.total_parcelas)
     db.session.commit()
     flash("Dívida atualizada com sucesso!", "success")
@@ -1001,6 +1062,11 @@ with app.app_context():
         # Auto-migration segura para PostgreSQL (Supabase)
         db.session.execute(text('ALTER TABLE "user" ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP'))
         db.session.execute(text('ALTER TABLE "user" ADD COLUMN IF NOT EXISTS last_login TIMESTAMP WITH TIME ZONE'))
+        db.session.execute(text('ALTER TABLE divida ADD COLUMN IF NOT EXISTS valor_acordo NUMERIC(12, 2)'))
+        db.session.execute(text('ALTER TABLE divida ADD COLUMN IF NOT EXISTS condicoes_acordo VARCHAR(150)'))
+        db.session.execute(text('ALTER TABLE divida ADD COLUMN IF NOT EXISTS validade_acordo DATE'))
+        db.session.execute(text('ALTER TABLE divida ADD COLUMN IF NOT EXISTS link_acordo VARCHAR(255)'))
+        db.session.execute(text('ALTER TABLE divida ADD COLUMN IF NOT EXISTS economia_gerada NUMERIC(12, 2) DEFAULT 0.00'))
         db.session.commit()
     except Exception:
         db.session.rollback()
@@ -1008,13 +1074,16 @@ with app.app_context():
         try:
             db.session.execute(text('ALTER TABLE user ADD COLUMN created_at DATETIME'))
             db.session.commit()
-        except Exception:
-            db.session.rollback()
+        except Exception: db.session.rollback()
         try:
             db.session.execute(text('ALTER TABLE user ADD COLUMN last_login DATETIME'))
             db.session.commit()
-        except Exception:
-            db.session.rollback()
+        except Exception: db.session.rollback()
+        for col, col_t in [('valor_acordo', 'NUMERIC(12, 2)'), ('condicoes_acordo', 'VARCHAR(150)'), ('validade_acordo', 'DATE'), ('link_acordo', 'VARCHAR(255)'), ('economia_gerada', 'NUMERIC(12, 2)')]:
+            try:
+                db.session.execute(text(f'ALTER TABLE divida ADD COLUMN {col} {col_t}'))
+                db.session.commit()
+            except Exception: db.session.rollback()
 
     if User.query.count() == 0:
         db.session.add(User(username=os.environ.get("ADMIN_USERNAME", "admin"), password_hash=generate_password_hash(os.environ.get("ADMIN_PASSWORD", "senha_segura_123")), is_admin=True, created_at=datetime.utcnow()))

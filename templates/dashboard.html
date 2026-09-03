@@ -556,9 +556,9 @@
 
 <div id="tab-dividas" class="tab-content fade-in">
     <!-- Métricas Resumo de Dívidas -->
-    <section class="metric-grid" style="grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin-bottom: 24px;">
+    <section class="metric-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-bottom: 24px;">
         <div class="metric-card accent-coral">
-            <span class="metric-label">📉 Quanto Estou Devendo (Saldo Ativo)</span>
+            <span class="metric-label">📉 Saldo Devedor Ativo</span>
             <div class="metric-value text-cost hide-val">{{ total_devo_saldo | brl }}</div>
             <small style="color: var(--muted); font-size: 0.8rem;">
                 Total Contratado: <strong class="hide-val">{{ total_devo_original | brl }}</strong>
@@ -576,14 +576,47 @@
             </div>
         </div>
 
+        <div class="metric-card" style="border-color: rgba(168, 85, 247, 0.3);">
+            <span class="metric-label" style="color: #c084fc;">🏷️ Ofertas de Renegociação (Serasa)</span>
+            <div class="metric-value hide-val" style="color: #e879f9;">{{ total_ofertas_acordo }} oferta(s)</div>
+            <small style="color: var(--muted); font-size: 0.8rem;">
+                Economia potencial: <strong class="hide-val text-profit">{{ total_economia_potencial | brl }}</strong>
+            </small>
+        </div>
+
         <div class="metric-card accent-gold">
-            <span class="metric-label">🤝 Empréstimos a Terceiros (A Receber)</span>
+            <span class="metric-label">🤝 A Receber de Terceiros</span>
             <div class="metric-value hide-val" style="color: var(--gold);">{{ total_receber_saldo | brl }}</div>
             <small style="color: var(--muted); font-size: 0.8rem;">
                 Já me pagaram: <strong class="hide-val text-profit">{{ total_receber_pago | brl }}</strong>
             </small>
         </div>
     </section>
+
+    <!-- Banner Destaque Serasa Limpa Nome se houver propostas ativas -->
+    {% if total_ofertas_acordo > 0 %}
+    <div style="background: linear-gradient(135deg, rgba(147, 51, 234, 0.22) 0%, rgba(236, 72, 153, 0.18) 100%); border: 1px solid rgba(168, 85, 247, 0.45); border-radius: var(--radius-xl); padding: 22px 28px; margin-bottom: 24px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; box-shadow: 0 10px 30px rgba(168, 85, 247, 0.15);">
+        <div style="display: flex; align-items: center; gap: 16px;">
+            <div style="width: 52px; height: 52px; border-radius: 14px; background: linear-gradient(135deg, #a855f7, #ec4899); display: flex; align-items: center; justify-content: center; font-size: 1.6rem; flex-shrink: 0; box-shadow: 0 4px 14px rgba(168, 85, 247, 0.4);">
+                🔥
+            </div>
+            <div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span class="counter-pill" style="background: rgba(168, 85, 247, 0.35); color: #fdf4ff; border-color: rgba(168, 85, 247, 0.6); font-weight: 800; font-size: 0.75rem;">FEIRÃO LIMPA NOME SERASA</span>
+                    <strong style="color: #f472b6; font-size: 1.05rem;">{{ total_ofertas_acordo }} proposta(s) com super desconto disponível!</strong>
+                </div>
+                <p style="margin: 6px 0 0 0; color: #cbd5e1; font-size: 0.95rem;">
+                    Se você aceitar todas as propostas agora, você economiza <strong class="hide-val text-profit" style="font-size: 1.1rem; text-shadow: 0 0 12px rgba(52,211,153,0.3);">{{ total_economia_potencial | brl }}</strong> na quitação!
+                </p>
+            </div>
+        </div>
+        <div style="display: flex; gap: 10px; align-items: center;">
+            <a href="https://www.serasa.com.br/limpa-nome-online/" target="_blank" class="ghost-button" style="text-decoration: none; border-color: rgba(168, 85, 247, 0.5); color: #f5d0fe; font-weight: 700; background: rgba(168, 85, 247, 0.15);">
+                🌐 Consultar no Serasa Oficial ↗
+            </a>
+        </div>
+    </div>
+    {% endif %}
 
     <!-- Formulário & Lista de Dívidas -->
     <section class="dashboard-grid" style="grid-template-columns: 1fr 1.6fr; align-items: start;">
@@ -592,7 +625,7 @@
             <div class="panel-heading">
                 <div>
                     <h2>Nova Dívida / Empréstimo</h2>
-                    <p style="color: var(--muted); font-size: 0.85rem; margin: 2px 0 0 0;">Acompanhe o saldo devedor e pagamentos</p>
+                    <p style="color: var(--muted); font-size: 0.85rem; margin: 2px 0 0 0;">Cadastre financiamentos e ofertas de renegociação</p>
                 </div>
             </div>
 
@@ -607,15 +640,15 @@
                 </label>
 
                 <label>Descrição
-                    <input type="text" name="descricao" placeholder="Ex: Financiamento Carro, Empréstimo Nubank" required>
+                    <input type="text" name="descricao" placeholder="Ex: Financiamento Carro, Empréstimo Nubank, Cartão Itaú" required>
                 </label>
 
                 <label>Credor / Devedor (Instituição ou Pessoa)
-                    <input type="text" name="credor" placeholder="Ex: Santander, Caixa, Amigo Carlos">
+                    <input type="text" name="credor" placeholder="Ex: Santander, Caixa, Nubank, Carlos">
                 </label>
 
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-                    <label>Valor Total (R$)
+                    <label>Valor Total Contratado (R$)
                         <input type="text" name="valor_total" class="currency-mask" placeholder="0,00" required>
                     </label>
 
@@ -644,7 +677,33 @@
                     </label>
                 </div>
 
-                <button type="submit" class="primary-button" style="margin-top: 10px; width: 100%;">
+                <!-- Seção Proposta de Renegociação / Serasa -->
+                <div style="margin-top: 10px; padding: 14px; background: rgba(168, 85, 247, 0.08); border: 1px dashed rgba(168, 85, 247, 0.35); border-radius: var(--radius-md);">
+                    <div style="font-size: 0.85rem; font-weight: 700; color: #f5d0fe; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between;">
+                        <span>🏷️ Proposta de Acordo (Serasa / Desenrola)</span>
+                        <small style="color: var(--muted); font-weight: normal;">(Opcional)</small>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                        <label style="font-size: 0.82rem;">Valor com Desconto (R$)
+                            <input type="text" name="valor_acordo" class="currency-mask" placeholder="Ex: 800,00">
+                        </label>
+                        <label style="font-size: 0.82rem;">Validade da Proposta
+                            <input type="date" name="validade_acordo">
+                        </label>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px;">
+                        <label style="font-size: 0.82rem;">Condições do Acordo
+                            <input type="text" name="condicoes_acordo" placeholder="Ex: À vista no PIX com 80% OFF">
+                        </label>
+                        <label style="font-size: 0.82rem;">Link da Oferta no Serasa/Banco
+                            <input type="url" name="link_acordo" placeholder="https://serasa.com.br/...">
+                        </label>
+                    </div>
+                </div>
+
+                <button type="submit" class="primary-button" style="margin-top: 14px; width: 100%;">
                     💾 Salvar Dívida / Empréstimo
                 </button>
             </form>
@@ -655,19 +714,19 @@
             <div class="panel-heading">
                 <div>
                     <h2>Seus Registros de Dívidas</h2>
-                    <p style="color: var(--muted); font-size: 0.85rem; margin: 2px 0 0 0;">Histórico e abatimento de valores</p>
+                    <p style="color: var(--muted); font-size: 0.85rem; margin: 2px 0 0 0;">Histórico, ofertas de acordo e quitação</p>
                 </div>
                 <span class="counter-pill">{{ dividas|length }} registros</span>
             </div>
 
             {% if dividas %}
-            <div style="display: flex; flex-direction: column; gap: 18px;">
+            <div style="display: flex; flex-direction: column; gap: 20px;">
                 {% for d in dividas %}
-                <div style="background: rgba(2, 6, 23, 0.45); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 20px; transition: transform 0.2s, border-color 0.2s; position: relative;">
+                <div style="background: rgba(2, 6, 23, 0.5); border: 1px solid {% if d.tem_acordo %}rgba(168, 85, 247, 0.4){% else %}var(--line){% endif %}; border-radius: var(--radius-lg); padding: 22px; transition: transform 0.2s, border-color 0.2s; position: relative; box-shadow: {% if d.tem_acordo %}0 8px 24px rgba(168, 85, 247, 0.1){% else %}none{% endif %};">
                     <!-- Topo do Card -->
                     <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px;">
                         <div>
-                            <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 6px;">
+                            <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 6px; flex-wrap: wrap;">
                                 {% if d.tipo == 'eu_devo' %}
                                 <span class="counter-pill" style="background: rgba(244,63,94,0.15); color: #fb7185; border-color: rgba(244,63,94,0.3); font-weight:700;">🔻 EU DEVO</span>
                                 {% else %}
@@ -679,8 +738,14 @@
                                 {% else %}
                                 <span class="counter-pill" style="color: var(--gold); border-color: rgba(245,158,11,0.3);">⏳ EM ANDAMENTO</span>
                                 {% endif %}
+
+                                {% if d.tem_acordo %}
+                                <span class="counter-pill" style="background: linear-gradient(135deg, rgba(168,85,247,0.3), rgba(236,72,153,0.3)); color: #f472b6; border-color: rgba(236,72,153,0.5); font-weight: 800;">
+                                    🔥 -{{ d.desconto_acordo_pct }}% NO ACORDO
+                                </span>
+                                {% endif %}
                             </div>
-                            <h3 style="margin: 0; font-size: 1.2rem;">{{ d.descricao }}</h3>
+                            <h3 style="margin: 0; font-size: 1.25rem;">{{ d.descricao }}</h3>
                             {% if d.credor %}
                             <small style="color: var(--muted); font-size: 0.82rem;">Instituição / Pessoa: <strong>{{ d.credor }}</strong></small>
                             {% endif %}
@@ -704,6 +769,65 @@
                             </form>
                         </div>
                     </div>
+
+                    <!-- Destaque Especial da Oferta Serasa se ativa -->
+                    {% if d.tem_acordo %}
+                    <div style="margin: 12px 0 16px 0; padding: 16px 18px; background: linear-gradient(135deg, rgba(168, 85, 247, 0.15) 0%, rgba(236, 72, 153, 0.1) 100%); border: 1px dashed rgba(168, 85, 247, 0.5); border-radius: var(--radius-md);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px;">
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <span style="font-size: 0.82rem; font-weight: 800; color: #f472b6; letter-spacing: 0.05em; text-transform: uppercase;">
+                                    🏷️ Proposta de Acordo (Serasa Limpa Nome)
+                                </span>
+                                <span class="counter-pill" style="background: #ec4899; color: white; font-weight: 800; border: none; font-size: 0.75rem;">
+                                    -{{ d.desconto_acordo_pct }}% OFF
+                                </span>
+                            </div>
+                            {% if d.validade_acordo %}
+                            <small style="color: #cbd5e1; font-size: 0.78rem;">
+                                ⏰ Oferta válida até: <strong>{{ d.validade_acordo.strftime('%d/%m/%Y') }}</strong>
+                            </small>
+                            {% endif %}
+                        </div>
+
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+                            <div>
+                                <div style="font-size: 0.85rem; color: var(--muted);">
+                                    De <del class="hide-val">{{ d.valor_total | brl }}</del> por apenas:
+                                </div>
+                                <div style="font-size: 1.45rem; font-family: var(--font-heading); font-weight: 800; color: #34d399;" class="hide-val">
+                                    {{ d.valor_acordo | brl }}
+                                </div>
+                                {% if d.condicoes_acordo %}
+                                <small style="color: #e2e8f0; font-size: 0.82rem; display: block; margin-top: 3px;">
+                                    📌 {{ d.condicoes_acordo }}
+                                </small>
+                                {% endif %}
+                                <div style="font-size: 0.82rem; color: #a7f3d0; margin-top: 4px; font-weight: 600;">
+                                    💰 Você economiza: <span class="hide-val">{{ d.economia_acordo | brl }}</span>
+                                </div>
+                            </div>
+
+                            <div style="display: flex; gap: 8px; align-items: center;">
+                                {% if d.link_acordo %}
+                                <a href="{{ d.link_acordo }}" target="_blank" class="ghost-button" style="padding: 9px 14px; font-size: 0.82rem; text-decoration: none; border-color: rgba(168, 85, 247, 0.5); color: #f5d0fe;">
+                                    🔗 Abrir no Serasa
+                                </a>
+                                {% endif %}
+                                <form method="post" action="{{ url_for('liquidar_acordo_divida', id=d.id) }}" onsubmit="return confirmAction(event, 'Confirmar a quitação desta dívida pelo valor com desconto de {{ d.valor_acordo | brl }}?');">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                                    <button type="submit" class="primary-button" style="padding: 9px 18px; font-size: 0.85rem; background: linear-gradient(135deg, #a855f7 0%, #ec4899 100%); box-shadow: 0 4px 14px rgba(236, 72, 153, 0.35);">
+                                        🎉 Aceitar e Liquidar
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {% elif d.quitada and d.economia_gerada > 0 %}
+                    <div style="margin: 10px 0 14px 0; padding: 10px 14px; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: var(--radius-md); font-size: 0.85rem; color: #34d399; display: flex; align-items: center; justify-content: space-between;">
+                        <span>🏆 <strong>Acordo Quitado com Sucesso!</strong></span>
+                        <span>Economia de <strong class="hide-val">{{ d.economia_gerada | brl }}</strong> no Feirão!</span>
+                    </div>
+                    {% endif %}
 
                     <!-- Barra de Progresso de Quitação -->
                     <div style="margin: 14px 0 16px 0;">
@@ -823,6 +947,29 @@
                                 </label>
                             </div>
 
+                            <!-- Seção Proposta de Renegociação / Serasa no Editar -->
+                            <div style="margin-top: 8px; padding: 12px; background: rgba(168, 85, 247, 0.08); border: 1px dashed rgba(168, 85, 247, 0.3); border-radius: var(--radius-md);">
+                                <div style="font-size: 0.85rem; font-weight: 700; color: #f5d0fe; margin-bottom: 8px;">
+                                    🏷️ Proposta de Acordo (Serasa Limpa Nome)
+                                </div>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                                    <label style="font-size: 0.82rem;">Valor com Desconto (R$)
+                                        <input type="text" name="valor_acordo" class="currency-mask" value="{{ d.valor_acordo | money_input if d.valor_acordo else '' }}">
+                                    </label>
+                                    <label style="font-size: 0.82rem;">Validade da Proposta
+                                        <input type="date" name="validade_acordo" value="{{ d.validade_acordo.strftime('%Y-%m-%d') if d.validade_acordo else '' }}">
+                                    </label>
+                                </div>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px;">
+                                    <label style="font-size: 0.82rem;">Condições do Acordo
+                                        <input type="text" name="condicoes_acordo" value="{{ d.condicoes_acordo or '' }}">
+                                    </label>
+                                    <label style="font-size: 0.82rem;">Link da Oferta no Serasa/Banco
+                                        <input type="url" name="link_acordo" value="{{ d.link_acordo or '' }}">
+                                    </label>
+                                </div>
+                            </div>
+
                             <div style="display: flex; gap: 10px; margin-top: 16px;">
                                 <button type="submit" class="primary-button" style="flex: 1;">Salvar Alterações</button>
                                 <button type="button" class="ghost-button" onclick="this.closest('dialog').close()">Cancelar</button>
@@ -841,6 +988,49 @@
             {% endif %}
         </article>
     </section>
+
+    <!-- Hub de Portais Oficiais para Negociação (Serasa, Desenrola, etc.) -->
+    <article class="panel" style="margin-top: 24px;">
+        <div class="panel-heading">
+            <div>
+                <h2>🌐 Portais Oficiais para Consultar & Negociar Dívidas</h2>
+                <p style="color: var(--muted); font-size: 0.85rem; margin: 2px 0 0 0;">Consulte ofertas com até 90% de desconto diretamente no seu CPF</p>
+            </div>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px;">
+            <a href="https://www.serasa.com.br/limpa-nome-online/" target="_blank" class="ghost-button" style="text-decoration: none; padding: 18px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left; height: auto; border-color: rgba(168, 85, 247, 0.3);">
+                <div style="display: flex; align-items: center; gap: 8px; width: 100%;">
+                    <span style="font-size: 1.5rem;">🏷️</span>
+                    <strong style="color: var(--text); font-size: 1rem;">Serasa Limpa Nome</strong>
+                </div>
+                <small style="color: var(--muted); font-size: 0.8rem; line-height: 1.4;">Acordos com até 90% de desconto, parcelamento e pagamento via PIX instantâneo.</small>
+            </a>
+
+            <a href="https://www.acordocerto.com.br/" target="_blank" class="ghost-button" style="text-decoration: none; padding: 18px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left; height: auto;">
+                <div style="display: flex; align-items: center; gap: 8px; width: 100%;">
+                    <span style="font-size: 1.5rem;">🤝</span>
+                    <strong style="color: var(--text); font-size: 1rem;">Acordo Certo</strong>
+                </div>
+                <small style="color: var(--muted); font-size: 0.8rem; line-height: 1.4;">Renegocie contas atrasadas, cartões bancários e faturas de lojas parceiras 100% online.</small>
+            </a>
+
+            <a href="https://www.gov.br/fazenda/pt-br/assuntos/desenrola-brasil" target="_blank" class="ghost-button" style="text-decoration: none; padding: 18px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left; height: auto;">
+                <div style="display: flex; align-items: center; gap: 8px; width: 100%;">
+                    <span style="font-size: 1.5rem;">🇧🇷</span>
+                    <strong style="color: var(--text); font-size: 1rem;">Desenrola Brasil</strong>
+                </div>
+                <small style="color: var(--muted); font-size: 0.8rem; line-height: 1.4;">Programa oficial do Governo Federal com descontos recordes e subsídios para quitação.</small>
+            </a>
+
+            <a href="https://registrato.bcb.gov.br/" target="_blank" class="ghost-button" style="text-decoration: none; padding: 18px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left; height: auto;">
+                <div style="display: flex; align-items: center; gap: 8px; width: 100%;">
+                    <span style="font-size: 1.5rem;">🏛️</span>
+                    <strong style="color: var(--text); font-size: 1rem;">Registrato (Banco Central)</strong>
+                </div>
+                <small style="color: var(--muted); font-size: 0.8rem; line-height: 1.4;">Consulte todo o histórico do seu CPF: chaves PIX, empréstimos e contas bancárias ativas.</small>
+            </a>
+        </div>
+    </article>
 </div>
 
 <nav class="bottom-nav">
