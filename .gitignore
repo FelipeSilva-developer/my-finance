@@ -11,3 +11,4 @@ pip-delete-this-directory.txt
 .pytest_cache/
 *.db.bak
 .playwright-mcp/
+

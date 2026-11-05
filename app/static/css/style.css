@@ -47,6 +47,34 @@
   --transition-normal: 200ms ease-out;
 }
 
+:root[data-theme="light"] {
+  --color-paper: oklch(98% 0.005 245);
+  --color-paper-subtle: oklch(95% 0.008 245);
+  --color-card: oklch(99.6% 0.004 245);
+  --color-card-border: oklch(88% 0.015 245);
+  --color-card-hover: oklch(96% 0.01 245);
+  --color-ink: oklch(18% 0.02 245);
+  --color-ink-muted: oklch(45% 0.02 245);
+  --color-ink-faint: oklch(62% 0.015 245);
+  --color-positive: oklch(48% 0.16 148);
+  --color-positive-bg: oklch(94% 0.03 148);
+  --color-positive-border: oklch(82% 0.08 148);
+  --color-negative: oklch(52% 0.19 25);
+  --color-negative-bg: oklch(94% 0.03 25);
+  --color-negative-border: oklch(82% 0.08 25);
+  --color-warning: oklch(46% 0.16 65);
+  --color-warning-bg: oklch(94% 0.04 75);
+  --color-warning-border: oklch(82% 0.08 75);
+  --color-accent: oklch(48% 0.2 250);
+  --color-accent-hover: oklch(43% 0.2 250);
+  --color-accent-ink: oklch(99.6% 0.002 250);
+  --color-focus: oklch(48% 0.2 250);
+  --color-input-bg: oklch(99.6% 0.004 245);
+  --color-input-border: oklch(82% 0.015 245);
+  --color-input-hover: oklch(74% 0.02 245);
+  --color-modal-backdrop: oklch(15% 0.01 245 / 0.5);
+}
+
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -768,6 +796,38 @@ textarea.form-control {
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+
+.theme-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  font-size: 13px;
+}
+
+.theme-toggle-floating {
+  position: fixed;
+  bottom: var(--space-6);
+  right: var(--space-6);
+  z-index: 1000;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid var(--color-card-border);
+  background-color: var(--color-card);
+  color: var(--color-ink);
+  cursor: pointer;
+  box-shadow: 0 4px 16px var(--color-modal-backdrop);
+}
+
+.theme-toggle-floating:hover {
+  background-color: var(--color-card-hover);
+  border-color: var(--color-accent);
 }
 
 /* Prefers Reduced Motion */

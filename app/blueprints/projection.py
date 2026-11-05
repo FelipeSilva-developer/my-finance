@@ -51,3 +51,4 @@ def view_projecao():
         sim_ano_inicio=sim_ano_inicio,
         hoje=hoje
     )
+

@@ -126,3 +126,4 @@ def delete_transferencia(id: int):
     db.session.commit()
     flash("Transferência cancelada com sucesso.", "success")
     return redirect(url_for("dashboard.dashboard", tab="tab-contas"))
+
