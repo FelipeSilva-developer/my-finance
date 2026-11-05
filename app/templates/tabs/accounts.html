@@ -1,0 +1,312 @@
+<div class="accounts-container">
+  <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: var(--space-4); margin-bottom: var(--space-6);">
+    <div>
+      <h2 style="margin-bottom: var(--space-1);">Contas &amp; Carteiras</h2>
+      <p style="color: var(--color-ink-muted); margin-bottom: 0;">Gestão multi-bancos, carteiras de dinheiro e transferências internas sem impacto na receita/despesa global.</p>
+    </div>
+    <div style="display: flex; gap: var(--space-3); flex-wrap: wrap;">
+      <button class="btn btn-secondary" onclick="openModal('modal-nova-transferencia')" type="button">
+        Transferência Interna
+      </button>
+      <button class="btn btn-primary" onclick="openModal('modal-nova-conta')" type="button">
+        + Nova Conta
+      </button>
+    </div>
+  </div>
+
+  <!-- KPI Cards -->
+  <div class="kpi-grid" style="margin-bottom: var(--space-6);">
+    <div class="card stat-card">
+      <span class="stat-label">Saldo Consolidado em Contas</span>
+      <span class="stat-value {% if saldo_total_contas >= 0 %}text-positive{% else %}text-negative{% endif %} money">
+        {{ saldo_total_contas | brl }}
+      </span>
+      <span class="stat-subtext">Total líquido disponível em todas as contas</span>
+    </div>
+
+    <div class="card stat-card">
+      <span class="stat-label">Contas Ativas</span>
+      <span class="stat-value money">{{ contas_bancarias | length }}</span>
+      <span class="stat-subtext">Instituições e carteiras cadastradas</span>
+    </div>
+
+    <div class="card stat-card">
+      <span class="stat-label">Transferências Realizadas</span>
+      <span class="stat-value money">{{ transferencias | length }}</span>
+      <span class="stat-subtext">Movimentações entre contas do mesmo titular</span>
+    </div>
+  </div>
+
+  <!-- Cards de Contas Bancárias -->
+  <h3 style="margin-bottom: var(--space-4);">Suas Contas Cadastradas</h3>
+  
+  {% if contas_bancarias %}
+  <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--space-4); margin-bottom: var(--space-8);">
+    {% for c in contas_bancarias %}
+    <div class="card" style="display: flex; flex-direction: column; justify-content: space-between; border-left: 4px solid {{ c.cor }};">
+      <div>
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: var(--space-3);">
+          <div>
+            <span class="badge" style="background-color: var(--color-paper-subtle); color: var(--color-ink-muted); margin-bottom: var(--space-1); display: inline-block;">
+              {{ c.tipo | capitalize }}
+            </span>
+            <h4 style="margin: 0; font-size: 1.15rem;">{{ c.nome }}</h4>
+            {% if c.instituicao %}
+            <span style="font-size: 0.85rem; color: var(--color-ink-muted);">{{ c.instituicao }}</span>
+            {% endif %}
+          </div>
+          <span style="display: inline-block; width: 14px; height: 14px; border-radius: 50%; background-color: {{ c.cor }};" title="Cor identificadora"></span>
+        </div>
+
+        <div style="margin: var(--space-4) 0; padding: var(--space-3); background-color: var(--color-paper-subtle); border-radius: var(--radius-md);">
+          <span style="display: block; font-size: 0.8rem; color: var(--color-ink-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 2px;">
+            Saldo Atual
+          </span>
+          <span class="money {% if c.saldo_atual >= 0 %}text-positive{% else %}text-negative{% endif %}" style="font-size: 1.5rem; font-weight: 700;">
+            {{ c.saldo_atual | brl }}
+          </span>
+        </div>
+
+        <div style="font-size: 0.85rem; color: var(--color-ink-muted); display: flex; flex-direction: column; gap: 4px;">
+          <div style="display: flex; justify-content: space-between;">
+            <span>Saldo Inicial:</span>
+            <span class="money" style="color: var(--color-ink);">{{ c.saldo_inicial | brl }}</span>
+          </div>
+          <div style="display: flex; justify-content: space-between;">
+            <span>Receitas Vinculadas:</span>
+            <span class="money text-positive">+ {{ c.movimentacoes | sum(attribute='valor') | brl }}</span>
+          </div>
+          <div style="display: flex; justify-content: space-between;">
+            <span>Despesas Pagas:</span>
+            <span class="money text-negative">- {{ c.contas_pagar | selectattr('pago') | sum(attribute='valor') | brl }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-5); padding-top: var(--space-3); border-top: 1px solid var(--color-card-border);">
+        <button class="btn btn-sm btn-secondary" type="button" onclick="editarContaModal('{{ c.id }}', '{{ c.nome }}', '{{ c.tipo }}', '{{ c.instituicao or '' }}', '{{ c.saldo_inicial }}', '{{ c.cor }}')">
+          Editar
+        </button>
+        <form method="POST" action="{{ url_for('accounts.delete_conta', id=c.id) }}" onsubmit="return confirm('Deseja realmente excluir ou desativar esta conta?')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-sm btn-outline-danger" type="submit">Excluir</button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card empty-state" style="margin-bottom: var(--space-8); text-align: center; padding: var(--space-8);">
+    <p style="color: var(--color-ink-muted); margin-bottom: var(--space-4);">Nenhuma conta bancária cadastrada ainda. Cadastre suas contas para organizar o saldo real por banco.</p>
+    <button class="btn btn-primary" onclick="openModal('modal-nova-conta')" type="button">+ Cadastrar Primeira Conta</button>
+  </div>
+  {% endif %}
+
+  <!-- Histórico de Transferências -->
+  <div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-4); flex-wrap: wrap; gap: var(--space-2);">
+      <h3 style="margin: 0;">Histórico de Transferências Internas</h3>
+      <span style="font-size: 0.85rem; color: var(--color-ink-muted);">Transferências entre contas não alteram seu patrimônio total.</span>
+    </div>
+
+    {% if transferencias %}
+    <div class="table-container">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Data</th>
+            <th>Origem</th>
+            <th>Destino</th>
+            <th>Descrição</th>
+            <th style="text-align: right;">Valor</th>
+            <th style="text-align: center;">Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for t in transferencias %}
+          <tr>
+            <td>{{ t.data_transferencia.strftime('%d/%m/%Y') }}</td>
+            <td>
+              <span class="badge" style="background-color: var(--color-paper-subtle); color: var(--color-ink);">
+                {{ t.conta_origem.nome }}
+              </span>
+            </td>
+            <td>
+              <span class="badge" style="background-color: var(--color-paper-subtle); color: var(--color-ink);">
+                {{ t.conta_destino.nome }}
+              </span>
+            </td>
+            <td>{{ t.descricao }}</td>
+            <td style="text-align: right;" class="money font-weight-bold">
+              {{ t.valor | brl }}
+            </td>
+            <td style="text-align: center;">
+              <form method="POST" action="{{ url_for('accounts.delete_transferencia', id=t.id) }}" onsubmit="return confirm('Deseja cancelar esta transferência? Os saldos serão estornados.')" style="display: inline;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm btn-outline-danger" title="Cancelar transferência">Cancelar</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div style="text-align: center; padding: var(--space-6); color: var(--color-ink-muted);">
+      Nenhuma transferência interna realizada até o momento.
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Modal Nova Conta -->
+<div id="modal-nova-conta" class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-nova-conta-title">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h3 id="modal-nova-conta-title" style="margin: 0;">Nova Conta / Carteira</h3>
+      <button class="modal-close" onclick="closeModal('modal-nova-conta')" type="button" aria-label="Fechar">&times;</button>
+    </div>
+    <form method="POST" action="{{ url_for('accounts.add_conta') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-body" style="display: flex; flex-direction: column; gap: var(--space-3);">
+        <div class="form-group">
+          <label class="form-label" for="conta-nome">Nome da Conta / Carteira</label>
+          <input type="text" id="conta-nome" name="nome" class="form-control" placeholder="Ex: Nubank Principal, Carteira Dinheiro" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="conta-tipo">Tipo de Conta</label>
+          <select id="conta-tipo" name="tipo" class="form-control" required>
+            <option value="corrente">Conta Corrente</option>
+            <option value="poupanca">Conta Poupança / Reserva</option>
+            <option value="carteira">Carteira Física (Dinheiro em Espécie)</option>
+            <option value="investimento">Conta Investimentos</option>
+            <option value="outros">Outros</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="conta-inst">Instituição Financeira</label>
+          <input type="text" id="conta-inst" name="instituicao" class="form-control" placeholder="Ex: Nubank, Itaú, Bradesco, Inter">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="conta-saldo">Saldo Inicial (R$)</label>
+          <input type="text" id="conta-saldo" name="saldo_inicial" class="form-control" placeholder="0,00" value="0,00" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="conta-cor">Cor Identificadora</label>
+          <input type="color" id="conta-cor" name="cor" class="form-control" value="#2563eb" style="height: 42px; padding: 2px;">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('modal-nova-conta')">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Salvar Conta</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Editar Conta -->
+<div id="modal-editar-conta" class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-editar-conta-title">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h3 id="modal-editar-conta-title" style="margin: 0;">Editar Conta</h3>
+      <button class="modal-close" onclick="closeModal('modal-editar-conta')" type="button" aria-label="Fechar">&times;</button>
+    </div>
+    <form id="form-editar-conta" method="POST" action="">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-body" style="display: flex; flex-direction: column; gap: var(--space-3);">
+        <div class="form-group">
+          <label class="form-label" for="edit-conta-nome">Nome da Conta</label>
+          <input type="text" id="edit-conta-nome" name="nome" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="edit-conta-tipo">Tipo</label>
+          <select id="edit-conta-tipo" name="tipo" class="form-control" required>
+            <option value="corrente">Conta Corrente</option>
+            <option value="poupanca">Conta Poupança / Reserva</option>
+            <option value="carteira">Carteira Física (Dinheiro em Espécie)</option>
+            <option value="investimento">Conta Investimentos</option>
+            <option value="outros">Outros</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="edit-conta-inst">Instituição</label>
+          <input type="text" id="edit-conta-inst" name="instituicao" class="form-control">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="edit-conta-saldo">Saldo Inicial (R$)</label>
+          <input type="text" id="edit-conta-saldo" name="saldo_inicial" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="edit-conta-cor">Cor</label>
+          <input type="color" id="edit-conta-cor" name="cor" class="form-control" style="height: 42px; padding: 2px;">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('modal-editar-conta')">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Atualizar Conta</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Nova Transferência -->
+<div id="modal-nova-transferencia" class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-nova-transferencia-title">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h3 id="modal-nova-transferencia-title" style="margin: 0;">Transferência entre Contas</h3>
+      <button class="modal-close" onclick="closeModal('modal-nova-transferencia')" type="button" aria-label="Fechar">&times;</button>
+    </div>
+    <form method="POST" action="{{ url_for('accounts.add_transferencia') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-body" style="display: flex; flex-direction: column; gap: var(--space-3);">
+        <div class="form-group">
+          <label class="form-label" for="transf-origem">Conta de Origem (Débito)</label>
+          <select id="transf-origem" name="conta_origem_id" class="form-control" required>
+            <option value="">Selecione a conta de origem...</option>
+            {% for c in contas_bancarias %}
+            <option value="{{ c.id }}">{{ c.nome }} (Disponível: {{ c.saldo_atual | brl }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="transf-destino">Conta de Destino (Crédito)</label>
+          <select id="transf-destino" name="conta_destino_id" class="form-control" required>
+            <option value="">Selecione a conta de destino...</option>
+            {% for c in contas_bancarias %}
+            <option value="{{ c.id }}">{{ c.nome }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="transf-valor">Valor da Transferência (R$)</label>
+          <input type="text" id="transf-valor" name="valor" class="form-control" placeholder="0,00" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="transf-data">Data da Transferência</label>
+          <input type="date" id="transf-data" name="data" class="form-control" value="{{ hoje.strftime('%Y-%m-%d') }}" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="transf-desc">Descrição / Motivo</label>
+          <input type="text" id="transf-desc" name="descricao" class="form-control" placeholder="Ex: Reserva mensal, Pagamento de fatura" value="Transferência entre contas">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('modal-nova-transferencia')">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Confirmar Transferência</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function editarContaModal(id, nome, tipo, inst, saldo, cor) {
+  var form = document.getElementById('form-editar-conta');
+  form.action = '/contas/' + id + '/edit';
+  document.getElementById('edit-conta-nome').value = nome;
+  document.getElementById('edit-conta-tipo').value = tipo;
+  document.getElementById('edit-conta-inst').value = inst;
+  document.getElementById('edit-conta-saldo').value = saldo;
+  document.getElementById('edit-conta-cor').value = cor || '#2563eb';
+  openModal('modal-editar-conta');
+}
+</script>

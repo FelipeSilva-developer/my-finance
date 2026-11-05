@@ -1,0 +1,354 @@
+<link rel="stylesheet" href="../../static/css/style.css">
+
+<div class="summary-grid">
+  <div class="summary-card">
+    <span class="summary-label">Saldo Devedor Atual</span>
+    <span class="summary-value negative">
+      {{ total_devo_saldo|brl }}
+    </span>
+    <span class="summary-footer">Total pendente de quitação</span>
+  </div>
+
+  <div class="summary-card">
+    <span class="summary-label">Total já Amortizado</span>
+    <span class="summary-value positive">
+      {{ total_devo_pago|brl }}
+    </span>
+    <span class="summary-footer">{{ pct_devo_pago }}% do passivo original liquidado</span>
+  </div>
+
+  <div class="summary-card">
+    <span class="summary-label">Economia Potencial em Acordos</span>
+    <span class="summary-value positive">
+      {{ total_economia_potencial|brl }}
+    </span>
+    <span class="summary-footer">{{ total_ofertas_acordo }} proposta(s) ativa(s) de desconto</span>
+  </div>
+
+  <div class="summary-card">
+    <span class="summary-label">Economia Real Conquistada</span>
+    <span class="summary-value positive">
+      {{ total_economia_alcancada|brl }}
+    </span>
+    <span class="summary-footer">Economia obtida em acordos já liquidados</span>
+  </div>
+</div>
+
+{% set acordos_ativos = minhas_dividas | selectattr('tem_acordo') | list %}
+{% if acordos_ativos %}
+<div class="panel">
+  <div class="panel-header">
+    <div>
+      <h2 class="panel-title">Central de Oportunidades &amp; Acordos</h2>
+      <p class="panel-subtitle">Propostas de negociação com desconto para quitação à vista ou parcelada.</p>
+    </div>
+  </div>
+
+  <div class="form-grid">
+    {% for d in acordos_ativos %}
+    <div style="background-color: var(--color-paper-subtle); padding: var(--space-5); border-radius: var(--radius-md); border: 1px solid var(--color-card-border); display: flex; flex-direction: column;">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: var(--space-3);">
+        <div>
+          <strong style="font-size: 16px; color: var(--color-ink);">{{ d.descricao }}</strong>
+          <div style="font-size: 13px; color: var(--color-ink-muted);">Credor: {{ d.credor or 'Não informado' }}</div>
+        </div>
+        <span class="badge badge-paid" style="font-size: 13px; padding: var(--space-1) var(--space-2);">
+          {{ d.desconto_acordo_pct }}% OFF
+        </span>
+      </div>
+
+      <div style="margin-bottom: var(--space-4);">
+        <div style="display: flex; justify-content: space-between; font-size: 13px; margin-bottom: var(--space-1);">
+          <span style="color: var(--color-ink-muted);">Valor Original:</span>
+          <span class="badge-val" style="text-decoration: line-through; color: var(--color-ink-muted);">{{ d.valor_total|brl }}</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; font-size: 14px; margin-bottom: var(--space-1);">
+          <span style="color: var(--color-ink-muted);">Valor Proposto:</span>
+          <span class="badge-val" style="font-weight: 700; color: var(--color-positive);">{{ d.valor_acordo|brl }}</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; font-size: 13px;">
+          <span style="color: var(--color-ink-muted);">Economia Garantida:</span>
+          <span class="badge-val" style="font-weight: 600; color: var(--color-positive);">{{ d.economia_acordo|brl }}</span>
+        </div>
+      </div>
+
+      {% if d.condicoes_acordo or d.validade_acordo %}
+      <div style="font-size: 12px; color: var(--color-ink-muted); margin-bottom: var(--space-4);">
+        {% if d.condicoes_acordo %}<div>Condições: {{ d.condicoes_acordo }}</div>{% endif %}
+        {% if d.validade_acordo %}<div>Validade da proposta: {{ d.validade_acordo.strftime('%d/%m/%Y') }}</div>{% endif %}
+      </div>
+      {% endif %}
+
+      <div style="margin-top: auto; display: flex; gap: var(--space-2);">
+        <form method="POST" action="{{ url_for('debts.liquidar_acordo_divida', id=d.id) }}" onsubmit="return confirm('Confirmar liquidação com desconto de acordo?');" style="flex: 1;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-primary btn-sm" style="width: 100%; white-space: nowrap;">Aceitar Acordo</button>
+        </form>
+        {% if d.link_acordo %}
+        <a href="{{ d.link_acordo }}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" style="white-space: nowrap;">Portal</a>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<div class="panel">
+  <div class="panel-header">
+    <div>
+      <h2 class="panel-title">Minhas Obrigações (Dívidas a Pagar)</h2>
+      <p class="panel-subtitle">Lista de contratos, empréstimos e parcelamentos em amortização.</p>
+    </div>
+    <div>
+      <button type="button" class="btn btn-primary btn-sm" onclick="openAddDivida('eu_devo')">
+        Nova Dívida
+      </button>
+    </div>
+  </div>
+
+  {% if minhas_dividas %}
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Descrição</th>
+          <th>Credor</th>
+          <th class="money">Saldo Devedor</th>
+          <th class="money">Total Original</th>
+          <th class="center">Parcelas</th>
+          <th class="center">Progresso</th>
+          <th class="center">Status</th>
+          <th class="center">Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in minhas_dividas %}
+        <tr>
+          <td><strong>{{ d.descricao }}</strong></td>
+          <td>{{ d.credor or '-' }}</td>
+          <td class="money negative">{{ d.saldo_devedor|brl }}</td>
+          <td class="money">{{ d.valor_total|brl }}</td>
+          <td class="center">{{ d.parcelas_pagas }} de {{ d.total_parcelas }}</td>
+          <td class="center" style="min-width: 100px;">
+            <div class="progress-container" style="margin: 0 auto; max-width: 80px;">
+              <div class="progress-bar {% if d.quitada %}success{% else %}warning{% endif %}" style="width: {{ d.pct_pago }}%;"></div>
+            </div>
+            <span style="font-size: 11px; color: var(--color-ink-muted);">{{ d.pct_pago }}%</span>
+          </td>
+          <td class="center">
+            {% if d.quitada %}
+              <span class="badge badge-paid">Quitada</span>
+            {% else %}
+              <span class="badge badge-pending">Em Pagamento</span>
+            {% endif %}
+          </td>
+          <td class="center">
+            <div style="display: inline-flex; gap: var(--space-2);">
+              {% if not d.quitada %}
+              <button type="button" class="btn btn-primary btn-sm" onclick="openAmortizarModal('{{ d.id }}', '{{ d.descricao }}', '{{ d.valor_parcela|money_input }}', '{{ d.saldo_devedor|money_input }}')">
+                Amortizar
+              </button>
+              {% endif %}
+              <button type="button" class="btn btn-secondary btn-sm" onclick="openEditDivida('{{ d.id }}', '{{ d.descricao }}', '{{ d.credor or '' }}', '{{ d.valor_total|money_input }}', '{{ d.valor_pago|money_input }}', '{{ d.total_parcelas }}', '{{ d.parcelas_pagas }}', '{{ d.valor_parcela|money_input }}', '{{ d.valor_acordo|money_input if d.valor_acordo else '' }}', '{{ d.condicoes_acordo or '' }}')">
+                Editar
+              </button>
+              <form method="POST" action="{{ url_for('debts.delete_divida', id=d.id) }}" onsubmit="return confirm('Deseja excluir este registro de dívida?');" style="display: inline;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-danger btn-sm">Excluir</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p style="color: var(--color-ink-muted); margin-bottom: 0;">Nenhuma dívida ativa cadastrada.</p>
+  {% endif %}
+</div>
+
+<!-- Modal Adicionar Dívida -->
+<div id="modal-add-divida" class="modal-backdrop" style="display: none;">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h3 class="panel-title">Cadastrar Dívida / Acordo</h3>
+      <button type="button" class="btn-close" onclick="document.getElementById('modal-add-divida').style.display='none'" aria-label="Fechar">&times;</button>
+    </div>
+    <form method="POST" action="{{ url_for('debts.add_divida') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" id="add-div-tipo" name="tipo" value="eu_devo">
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="add-div-desc" class="form-label">Descrição da Dívida</label>
+          <input type="text" id="add-div-desc" name="descricao" class="form-control" placeholder="Ex: Empréstimo Bancário, Cartão Renegociado" required>
+        </div>
+        <div class="form-group">
+          <label for="add-div-credor" class="form-label">Credor / Instituição</label>
+          <input type="text" id="add-div-credor" name="credor" class="form-control" placeholder="Ex: Santander, Nubank">
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="add-div-total" class="form-label">Valor Total (R$)</label>
+          <input type="text" id="add-div-total" name="valor_total" class="form-control" placeholder="0,00" required>
+        </div>
+        <div class="form-group">
+          <label for="add-div-pago" class="form-label">Já Pago Inicialmente (R$)</label>
+          <input type="text" id="add-div-pago" name="valor_pago" class="form-control" value="0,00">
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="add-div-tot-parc" class="form-label">Total de Parcelas</label>
+          <input type="number" id="add-div-tot-parc" name="total_parcelas" class="form-control" min="1" max="360" value="12">
+        </div>
+        <div class="form-group">
+          <label for="add-div-parc-pagas" class="form-label">Parcelas Pagas</label>
+          <input type="number" id="add-div-parc-pagas" name="parcelas_pagas" class="form-control" min="0" max="360" value="0">
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-top: var(--space-4); border-top: 1px solid var(--color-card-border); padding-top: var(--space-4);">
+        <span style="font-weight: 600; font-size: 14px; display: block; margin-bottom: var(--space-2);">Informações de Acordo / Renegociação (Opcional)</span>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="add-div-acordo-val" class="form-label">Valor com Desconto (R$)</label>
+          <input type="text" id="add-div-acordo-val" name="valor_acordo" class="form-control" placeholder="Ex: 500,00">
+        </div>
+        <div class="form-group">
+          <label for="add-div-acordo-val-dt" class="form-label">Validade da Proposta</label>
+          <input type="date" id="add-div-acordo-val-dt" name="validade_acordo" class="form-control">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="add-div-acordo-cond" class="form-label">Condições do Acordo</label>
+        <input type="text" id="add-div-acordo-cond" name="condicoes_acordo" class="form-control" placeholder="Ex: Pagamento via Pix até o vencimento">
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('modal-add-divida').style.display='none'">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Salvar Dívida</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Amortizar Dívida -->
+<div id="modal-amortizar-divida" class="modal-backdrop" style="display: none;">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h3 class="panel-title">Registrar Pagamento / Abatimento</h3>
+      <button type="button" class="btn-close" onclick="document.getElementById('modal-amortizar-divida').style.display='none'" aria-label="Fechar">&times;</button>
+    </div>
+    <form id="form-amortizar" method="POST" action="">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="form-group">
+        <p id="amortizar-divida-nome" style="font-weight: 600; color: var(--color-ink); margin-bottom: var(--space-2);"></p>
+        <p id="amortizar-saldo-restante" style="font-size: 13px; color: var(--color-ink-muted);"></p>
+      </div>
+
+      <div class="form-group">
+        <label for="amortizar-val" class="form-label">Valor a Abater (R$)</label>
+        <input type="text" id="amortizar-val" name="valor_abater" class="form-control" placeholder="0,00" required>
+      </div>
+
+      <div class="form-group" style="display: flex; align-items: center; gap: var(--space-2);">
+        <input type="checkbox" id="marcar-quitada-check" name="marcar_quitada" value="sim">
+        <label for="marcar-quitada-check" style="margin-bottom: 0; font-size: 13px; color: var(--color-ink);">Marcar dívida como 100% quitada agora</label>
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('modal-amortizar-divida').style.display='none'">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Confirmar Abatimento</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Editar Dívida -->
+<div id="modal-edit-divida" class="modal-backdrop" style="display: none;">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h3 class="panel-title">Editar Dívida</h3>
+      <button type="button" class="btn-close" onclick="document.getElementById('modal-edit-divida').style.display='none'" aria-label="Fechar">&times;</button>
+    </div>
+    <form id="form-edit-divida" method="POST" action="">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="edit-div-desc" class="form-label">Descrição</label>
+          <input type="text" id="edit-div-desc" name="descricao" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label for="edit-div-credor" class="form-label">Credor</label>
+          <input type="text" id="edit-div-credor" name="credor" class="form-control">
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="edit-div-total" class="form-label">Valor Total (R$)</label>
+          <input type="text" id="edit-div-total" name="valor_total" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label for="edit-div-pago" class="form-label">Valor Já Pago (R$)</label>
+          <input type="text" id="edit-div-pago" name="valor_pago" class="form-control" required>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="edit-div-tot-parc" class="form-label">Total Parcelas</label>
+          <input type="number" id="edit-div-tot-parc" name="total_parcelas" class="form-control" min="1" max="360">
+        </div>
+        <div class="form-group">
+          <label for="edit-div-parc-pagas" class="form-label">Parcelas Pagas</label>
+          <input type="number" id="edit-div-parc-pagas" name="parcelas_pagas" class="form-control" min="0" max="360">
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('modal-edit-divida').style.display='none'">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Salvar Alterações</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function openAddDivida(tipo) {
+  document.getElementById('add-div-tipo').value = tipo;
+  document.getElementById('modal-add-divida').style.display = 'flex';
+}
+
+function openAmortizarModal(id, desc, vParc, saldo) {
+  const form = document.getElementById('form-amortizar');
+  form.action = '/divida/' + id + '/pagar';
+  document.getElementById('amortizar-divida-nome').innerText = desc;
+  document.getElementById('amortizar-saldo-restante').innerText = 'Saldo devedor restante: R$ ' + saldo;
+  document.getElementById('amortizar-val').value = vParc;
+  document.getElementById('modal-amortizar-divida').style.display = 'flex';
+}
+
+function openEditDivida(id, desc, credor, total, pago, totParc, parcPagas) {
+  const form = document.getElementById('form-edit-divida');
+  form.action = '/divida/' + id + '/edit';
+  document.getElementById('edit-div-desc').value = desc;
+  document.getElementById('edit-div-credor').value = credor;
+  document.getElementById('edit-div-total').value = total;
+  document.getElementById('edit-div-pago').value = pago;
+  document.getElementById('edit-div-tot-parc').value = totParc;
+  document.getElementById('edit-div-parc-pagas').value = parcPagas;
+  document.getElementById('modal-edit-divida').style.display = 'flex';
+}
+</script>

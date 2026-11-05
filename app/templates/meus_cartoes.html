@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+
+{% block title %}Meus Cartões de Crédito: My Finance{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="../static/css/style.css">
+{% endblock %}
+
+{% block content %}
+<div class="panel-header" style="margin-bottom: var(--space-5);">
+  <div>
+    <h1 style="margin-bottom: var(--space-1);">Gestão de Cartões de Crédito</h1>
+    <p style="color: var(--color-ink-muted); margin-bottom: 0;">Cadastre limites, dias de fechamento e vencimento de seus cartões.</p>
+  </div>
+  <div>
+    <a href="{{ url_for('dashboard.dashboard', tab='tab-cartao') }}" class="btn btn-secondary">Voltar ao Painel</a>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-header">
+    <h2 class="panel-title">Cadastrar Novo Cartão</h2>
+  </div>
+  <form method="POST" action="{{ url_for('cards.add_cartao') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="c-nome" class="form-label">Nome do Cartão / Emissor</label>
+        <input type="text" id="c-nome" name="nome" class="form-control" placeholder="Ex: Nubank Mastercard, Itaú Visa" required>
+      </div>
+      <div class="form-group">
+        <label for="c-limite" class="form-label">Limite Total (R$)</label>
+        <input type="text" id="c-limite" name="limite" class="form-control" placeholder="0,00" required>
+      </div>
+      <div class="form-group">
+        <label for="c-fechamento" class="form-label">Dia do Fechamento</label>
+        <input type="number" id="c-fechamento" name="dia_fechamento" class="form-control" min="1" max="31" value="5" required>
+      </div>
+      <div class="form-group">
+        <label for="c-vencimento" class="form-label">Dia do Vencimento</label>
+        <input type="number" id="c-vencimento" name="dia_vencimento" class="form-control" min="1" max="31" value="10" required>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Adicionar Cartão</button>
+    </div>
+  </form>
+</div>
+
+<div class="panel">
+  <div class="panel-header">
+    <h2 class="panel-title">Cartões Cadastrados</h2>
+  </div>
+
+  {% if cartoes %}
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Nome</th>
+          <th class="money">Limite Concedido</th>
+          <th class="center">Fechamento</th>
+          <th class="center">Vencimento</th>
+          <th class="center">Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in cartoes %}
+        <tr>
+          <td><strong>{{ c.nome }}</strong></td>
+          <td class="money">{{ c.limite|brl }}</td>
+          <td class="center">Dia {{ c.dia_fechamento }}</td>
+          <td class="center">Dia {{ c.dia_vencimento }}</td>
+          <td class="center">
+            <div style="display: inline-flex; gap: var(--space-2);">
+              <form method="POST" action="{{ url_for('cards.delete_cartao', id=c.id) }}" onsubmit="return confirm('Deseja excluir este cartão e todos os seus lançamentos?');" style="display: inline;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-danger btn-sm">Excluir</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p style="color: var(--color-ink-muted); margin-bottom: 0;">Nenhum cartão cadastrado até o momento.</p>
+  {% endif %}
+</div>
+{% endblock %}

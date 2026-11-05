@@ -1,0 +1,230 @@
+{% extends 'base.html' %}
+
+{% block title %}Configurações do Sistema: My Finance{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="../static/css/style.css">
+{% endblock %}
+
+{% block content %}
+<div class="panel-header" style="margin-bottom: var(--space-5);">
+  <div>
+    <h1 style="margin-bottom: var(--space-1);">Configurações Administrativas</h1>
+    <p style="color: var(--color-ink-muted); margin-bottom: 0;">Gestão de acessos de usuários, taxonomia de categorias e parâmetros globais.</p>
+  </div>
+  <div>
+    <a href="{{ url_for('dashboard.dashboard') }}" class="btn btn-secondary">Voltar ao Painel</a>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-header">
+    <h2 class="panel-title">Gestão de Usuários</h2>
+  </div>
+
+  <div style="margin-bottom: var(--space-6); background-color: var(--color-paper-subtle); padding: var(--space-5); border-radius: var(--radius-md); border: 1px solid var(--color-card-border);">
+    <h3 style="font-size: 15px; margin-bottom: var(--space-3);">Adicionar Novo Usuário</h3>
+    <form method="POST" action="{{ url_for('admin.add_user') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="u-nome" class="form-label">Nome de Usuário</label>
+          <input type="text" id="u-nome" name="username" class="form-control" placeholder="Ex: felipe" required>
+        </div>
+        <div class="form-group">
+          <label for="u-senha" class="form-label">Senha Inicial</label>
+          <input type="password" id="u-senha" name="senha" class="form-control" placeholder="Defina uma senha segura" required>
+        </div>
+        <div class="form-group" style="display: flex; align-items: center; gap: var(--space-2); margin-top: 26px;">
+          <input type="checkbox" id="u-admin" name="is_admin" value="sim">
+          <label for="u-admin" style="margin-bottom: 0; font-size: 13px; color: var(--color-ink);">Privilégios de Administrador</label>
+        </div>
+      </div>
+
+      <div class="form-actions" style="margin-top: var(--space-4);">
+        <button type="submit" class="btn btn-primary btn-sm">Criar Usuário</button>
+      </div>
+    </form>
+  </div>
+
+  {% if usuarios %}
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Usuário</th>
+          <th class="center">Função</th>
+          <th>Último Acesso</th>
+          <th class="center">Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in usuarios %}
+        <tr>
+          <td>{{ u.id }}</td>
+          <td><strong>{{ u.username }}</strong></td>
+          <td class="center">
+            {% if u.is_admin %}
+              <span class="badge badge-paid">Administrador</span>
+            {% else %}
+              <span class="badge badge-neutral">Usuário Padrão</span>
+            {% endif %}
+          </td>
+          <td>{{ u.last_login|datetime_br }}</td>
+          <td class="center">
+            <div style="display: inline-flex; gap: var(--space-2);">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="openResetPassword('{{ u.id }}', '{{ u.username }}')">
+                Alterar Senha
+              </button>
+              {% if u.id != session['user_id'] %}
+              <form method="POST" action="{{ url_for('admin.delete_user', id=u.id) }}" onsubmit="return confirm('Deseja excluir este usuário e seus registros?');" style="display: inline;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-danger btn-sm">Excluir</button>
+              </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+
+<div class="panel">
+  <div class="panel-header">
+    <h2 class="panel-title">Gestão de Categorias</h2>
+  </div>
+
+  <div style="margin-bottom: var(--space-6); background-color: var(--color-paper-subtle); padding: var(--space-5); border-radius: var(--radius-md); border: 1px solid var(--color-card-border);">
+    <h3 style="font-size: 15px; margin-bottom: var(--space-3);">Cadastrar Nova Categoria</h3>
+    <form method="POST" action="{{ url_for('admin.add_categoria') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="cat-nome" class="form-label">Nome da Categoria</label>
+          <input type="text" id="cat-nome" name="nome" class="form-control" placeholder="Ex: Moradia, Farmácia, Bônus" required>
+        </div>
+        <div class="form-group">
+          <label for="cat-tipo" class="form-label">Tipo Principal</label>
+          <select id="cat-tipo" name="tipo" class="form-control" onchange="toggleMacroGrupo(this.value)">
+            <option value="despesa">Despesa</option>
+            <option value="receita">Receita</option>
+          </select>
+        </div>
+        <div id="wrap-macro-grupo" class="form-group">
+          <label for="cat-macro" class="form-label">Macro Grupo (Orçamento)</label>
+          <select id="cat-macro" name="macro_grupo" class="form-control">
+            <option value="essencial">Essencial (Necessidades)</option>
+            <option value="lazer">Lazer (Desejos)</option>
+            <option value="futuro">Futuro (Poupança/Investimento)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-actions" style="margin-top: var(--space-4);">
+        <button type="submit" class="btn btn-primary btn-sm">Cadastrar Categoria</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="form-grid">
+    <div>
+      <h3 style="font-size: 15px; margin-bottom: var(--space-3);">Categorias de Despesas</h3>
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Nome</th>
+              <th>Classificação</th>
+              <th class="center">Ação</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in categorias_despesa %}
+            <tr>
+              <td><strong>{{ c.nome }}</strong></td>
+              <td>{{ c.tipo.replace('despesa_', '').capitalize() }}</td>
+              <td class="center">
+                <form method="POST" action="{{ url_for('admin.delete_categoria', id=c.id) }}" onsubmit="return confirm('Excluir esta categoria?');" style="display: inline;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-danger btn-sm">Excluir</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div>
+      <h3 style="font-size: 15px; margin-bottom: var(--space-3);">Categorias de Receitas</h3>
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Nome</th>
+              <th class="center">Ação</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in categorias_receita %}
+            <tr>
+              <td><strong>{{ c.nome }}</strong></td>
+              <td class="center">
+                <form method="POST" action="{{ url_for('admin.delete_categoria', id=c.id) }}" onsubmit="return confirm('Excluir esta categoria?');" style="display: inline;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-danger btn-sm">Excluir</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Alterar Senha de Usuário -->
+<div id="modal-reset-pass" class="modal-backdrop" style="display: none;">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h3 class="panel-title">Redefinir Senha de Usuário</h3>
+      <button type="button" class="btn-close" onclick="document.getElementById('modal-reset-pass').style.display='none'" aria-label="Fechar">&times;</button>
+    </div>
+    <form id="form-reset-pass" method="POST" action="">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="form-group">
+        <p id="reset-user-name" style="font-weight: 600; color: var(--color-ink); margin-bottom: var(--space-2);"></p>
+        <label for="reset-senha-input" class="form-label">Nova Senha</label>
+        <input type="password" id="reset-senha-input" name="senha" class="form-control" placeholder="Digite a nova senha" required>
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('modal-reset-pass').style.display='none'">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Atualizar Senha</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function toggleMacroGrupo(tipo) {
+  document.getElementById('wrap-macro-grupo').style.display = (tipo === 'despesa') ? 'block' : 'none';
+}
+
+function openResetPassword(id, username) {
+  const form = document.getElementById('form-reset-pass');
+  form.action = '/admin/user/' + id + '/edit';
+  document.getElementById('reset-user-name').innerText = 'Usuário: ' + username;
+  document.getElementById('modal-reset-pass').style.display = 'flex';
+}
+</script>
+{% endblock %}

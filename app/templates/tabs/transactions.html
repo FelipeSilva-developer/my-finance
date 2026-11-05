@@ -1,0 +1,195 @@
+<link rel="stylesheet" href="../../static/css/style.css">
+
+<div class="panel">
+  <div class="panel-header">
+    <div>
+      <h2 class="panel-title">Receitas e Entradas</h2>
+      <p class="panel-subtitle">Registro detalhado de salários, rendimentos e outras entradas de caixa.</p>
+    </div>
+    <div>
+      <button type="button" class="btn btn-primary" onclick="document.getElementById('modal-add-receita').style.display='flex'">
+        Nova Receita
+      </button>
+    </div>
+  </div>
+
+  {% if movimentacoes %}
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Data</th>
+          <th>Descrição</th>
+          <th>Conta / Carteira</th>
+          <th>Categoria</th>
+          <th class="money">Valor</th>
+          <th class="center">Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in movimentacoes %}
+        <tr>
+          <td>{{ m.data_registro.strftime('%d/%m/%Y') }}</td>
+          <td><strong>{{ m.descricao }}</strong></td>
+          <td>
+            {% if m.conta %}
+            <span class="badge" style="background-color: var(--color-paper-subtle); color: var(--color-ink); border-left: 2px solid {{ m.conta.cor }};">
+              {{ m.conta.nome }}
+            </span>
+            {% else %}
+            <span style="color: var(--color-ink-muted);">-</span>
+            {% endif %}
+          </td>
+          <td>{{ m.categoria }}</td>
+          <td class="money positive">{{ m.valor|brl }}</td>
+          <td class="center">
+            <div style="display: inline-flex; gap: var(--space-2);">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="openEditReceita('{{ m.id }}', '{{ m.descricao }}', '{{ m.categoria }}', '{{ m.valor|money_input }}', '{{ m.data_registro }}', '{{ m.conta_bancaria_id or '' }}')">
+                Editar
+              </button>
+              <form method="POST" action="{{ url_for('transactions.delete_receita', id=m.id) }}" onsubmit="return confirm('Confirmar exclusão desta receita?');" style="display: inline;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-danger btn-sm">Excluir</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p style="color: var(--color-ink-muted); margin-bottom: 0;">Nenhuma receita registrada no período selecionado.</p>
+  {% endif %}
+</div>
+
+<!-- Modal Adicionar Receita -->
+<div id="modal-add-receita" class="modal-backdrop" style="display: none;">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h3 class="panel-title">Cadastrar Nova Receita</h3>
+      <button type="button" class="btn-close" onclick="document.getElementById('modal-add-receita').style.display='none'" aria-label="Fechar">&times;</button>
+    </div>
+    <form method="POST" action="{{ url_for('transactions.add_receita') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="form-group">
+        <label for="rec-desc" class="form-label">Descrição</label>
+        <input type="text" id="rec-desc" name="descricao" class="form-control" placeholder="Ex: Salário, Rendimento de Aplicação" required>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="rec-val" class="form-label">Valor (R$)</label>
+          <input type="text" id="rec-val" name="valor" class="form-control" placeholder="0,00" required>
+        </div>
+        <div class="form-group">
+          <label for="rec-data" class="form-label">Data de Registro</label>
+          <input type="date" id="rec-data" name="data" class="form-control" value="{{ hoje }}">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="rec-cat" class="form-label">Categoria</label>
+        <select id="rec-cat" name="categoria" class="form-control">
+          {% if categorias_receita %}
+            {% for cat in categorias_receita %}
+            <option value="{{ cat.nome }}">{{ cat.nome }}</option>
+            {% endfor %}
+          {% else %}
+            <option value="Salário">Salário</option>
+            <option value="Investimentos">Investimentos</option>
+            <option value="Outros">Outros</option>
+          {% endif %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="rec-conta" class="form-label">Conta de Destino / Depósito</label>
+        <select id="rec-conta" name="conta_bancaria_id" class="form-control">
+          <option value="">Não vincular a uma conta específica</option>
+          {% for cb in contas_bancarias %}
+          <option value="{{ cb.id }}">{{ cb.nome }} ({{ cb.tipo | capitalize }})</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('modal-add-receita').style.display='none'">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Salvar Receita</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Editar Receita -->
+<div id="modal-edit-receita" class="modal-backdrop" style="display: none;">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h3 class="panel-title">Editar Receita</h3>
+      <button type="button" class="btn-close" onclick="document.getElementById('modal-edit-receita').style.display='none'" aria-label="Fechar">&times;</button>
+    </div>
+    <form id="form-edit-receita" method="POST" action="">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="form-group">
+        <label for="edit-rec-desc" class="form-label">Descrição</label>
+        <input type="text" id="edit-rec-desc" name="descricao" class="form-control" required>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="edit-rec-val" class="form-label">Valor (R$)</label>
+          <input type="text" id="edit-rec-val" name="valor" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label for="edit-rec-data" class="form-label">Data de Registro</label>
+          <input type="date" id="edit-rec-data" name="data" class="form-control">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="edit-rec-cat" class="form-label">Categoria</label>
+        <select id="edit-rec-cat" name="categoria" class="form-control">
+          {% if categorias_receita %}
+            {% for cat in categorias_receita %}
+            <option value="{{ cat.nome }}">{{ cat.nome }}</option>
+            {% endfor %}
+          {% else %}
+            <option value="Salário">Salário</option>
+            <option value="Investimentos">Investimentos</option>
+            <option value="Outros">Outros</option>
+          {% endif %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="edit-rec-conta" class="form-label">Conta de Destino / Depósito</label>
+        <select id="edit-rec-conta" name="conta_bancaria_id" class="form-control">
+          <option value="">Não vinculada</option>
+          {% for cb in contas_bancarias %}
+          <option value="{{ cb.id }}">{{ cb.nome }} ({{ cb.tipo | capitalize }})</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('modal-edit-receita').style.display='none'">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Atualizar Receita</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function openEditReceita(id, desc, cat, val, dataStr, contaId) {
+  const form = document.getElementById('form-edit-receita');
+  form.action = '/receita/' + id + '/edit';
+  document.getElementById('edit-rec-desc').value = desc;
+  document.getElementById('edit-rec-val').value = val;
+  document.getElementById('edit-rec-cat').value = cat;
+  document.getElementById('edit-rec-data').value = dataStr;
+  document.getElementById('edit-rec-conta').value = contaId || '';
+  document.getElementById('modal-edit-receita').style.display = 'flex';
+}
+</script>

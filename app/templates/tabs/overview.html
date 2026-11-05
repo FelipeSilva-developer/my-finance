@@ -1,0 +1,224 @@
+<link rel="stylesheet" href="../../static/css/style.css">
+
+{% if alertas %}
+<div class="flash-container">
+  {% for alerta in alertas %}
+  <div class="alert-box alert-box-warning" role="alert">
+    <span>{{ alerta }}</span>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="summary-grid">
+  <div class="summary-card">
+    <span class="summary-label">Saldo Consolidado</span>
+    <span class="summary-value {% if saldo_consolidado >= 0 %}positive{% else %}negative{% endif %}">
+      {{ saldo_consolidado|brl }}
+    </span>
+    <span class="summary-footer">Receitas subtraídas de despesas e aportes</span>
+  </div>
+
+  <div class="summary-card">
+    <span class="summary-label">Receitas Registradas</span>
+    <span class="summary-value positive">
+      {{ total_receitas|brl }}
+    </span>
+    <span class="summary-footer">Entradas no período de referência</span>
+  </div>
+
+  <div class="summary-card">
+    <span class="summary-label">Contas Pagas</span>
+    <span class="summary-value">
+      {{ total_contas_pagas|brl }}
+    </span>
+    <span class="summary-footer">Valores liquidados no período</span>
+  </div>
+
+  <div class="summary-card">
+    <span class="summary-label">Contas Pendentes</span>
+    <span class="summary-value {% if total_contas_pendentes > 0 %}negative{% endif %}">
+      {{ total_contas_pendentes|brl }}
+    </span>
+    <span class="summary-footer">Compromissos a liquidar no período</span>
+  </div>
+
+  <div class="summary-card">
+    <span class="summary-label">Investimentos no Período</span>
+    <span class="summary-value">
+      {{ total_investido|brl }}
+    </span>
+    <span class="summary-footer">Aportes realizados no período</span>
+  </div>
+
+  <div class="summary-card">
+    <span class="summary-label">Patrimônio Acumulado</span>
+    <span class="summary-value positive">
+      {{ patrimonio_total_acumulado|brl }}
+    </span>
+    <span class="summary-footer">Soma atual de ativos em carteira</span>
+  </div>
+</div>
+
+{% if contas_bancarias or projecao_90d %}
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--space-4); margin-bottom: var(--space-6);">
+  <!-- Widget Contas Bancárias -->
+  <div class="panel" style="margin-bottom: 0;">
+    <div class="panel-header" style="margin-bottom: var(--space-3);">
+      <h3 class="panel-title" style="font-size: 1.05rem;">Saldos por Conta &amp; Carteira</h3>
+      <a href="{{ url_for('dashboard.dashboard', tab='tab-carteiras') }}" class="btn btn-secondary btn-sm">Ver Todas</a>
+    </div>
+    {% if contas_bancarias %}
+    <div style="display: flex; flex-direction: column; gap: var(--space-2);">
+      {% for cb in contas_bancarias[:4] %}
+      <div style="display: flex; justify-content: space-between; align-items: center; padding: var(--space-2) var(--space-3); background-color: var(--color-paper-subtle); border-radius: var(--radius-sm); border-left: 3px solid {{ cb.cor }};">
+        <div>
+          <span style="font-weight: 600; font-size: 0.9rem;">{{ cb.nome }}</span>
+          <span style="font-size: 0.75rem; color: var(--color-ink-muted); display: block;">{{ cb.tipo | capitalize }}</span>
+        </div>
+        <span class="money font-weight-bold {% if cb.saldo_atual >= 0 %}text-positive{% else %}text-negative{% endif %}">
+          {{ cb.saldo_atual | brl }}
+        </span>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p style="font-size: 0.85rem; color: var(--color-ink-muted); margin: 0;">Nenhuma conta cadastrada ainda. <a href="{{ url_for('dashboard.dashboard', tab='tab-carteiras') }}">Cadastre suas contas</a>.</p>
+    {% endif %}
+  </div>
+
+  <!-- Widget Projeção 90D -->
+  <div class="panel" style="margin-bottom: 0;">
+    <div class="panel-header" style="margin-bottom: var(--space-3);">
+      <h3 class="panel-title" style="font-size: 1.05rem;">Projeção 90 Dias (Fluxo Futuro)</h3>
+      <a href="{{ url_for('dashboard.dashboard', tab='tab-projecao') }}" class="btn btn-secondary btn-sm">Simulador</a>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: var(--space-3);">
+      <div style="display: flex; justify-content: space-between; align-items: baseline;">
+        <span style="font-size: 0.85rem; color: var(--color-ink-muted);">Saldo Projetado em 90 Dias:</span>
+        <span class="money font-weight-bold {% if projecao_90d.saldo_final_90d >= 0 %}text-positive{% else %}text-negative{% endif %}" style="font-size: 1.2rem;">
+          {{ projecao_90d.saldo_final_90d | brl }}
+        </span>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem;">
+        <span style="color: var(--color-ink-muted);">Diagnóstico de Caixa:</span>
+        <span class="badge" style="background-color: {% if projecao_90d.status_geral == 'saudavel' %}var(--color-positive-bg){% elif projecao_90d.status_geral == 'alerta' %}var(--color-warning-bg){% else %}var(--color-negative-bg){% endif %}; color: {% if projecao_90d.status_geral == 'saudavel' %}var(--color-positive){% elif projecao_90d.status_geral == 'alerta' %}var(--color-warning){% else %}var(--color-negative){% endif %};">
+          {{ projecao_90d.status_geral | capitalize }}
+        </span>
+      </div>
+      <div style="display: flex; justify-content: space-between; font-size: 0.85rem; padding-top: var(--space-2); border-top: 1px solid var(--color-card-border);">
+        <span style="color: var(--color-ink-muted);">Pior Ponto do Caixa:</span>
+        <span class="money {% if projecao_90d.saldo_minimo_90d >= 0 %}text-positive{% else %}text-negative{% endif %}">{{ projecao_90d.saldo_minimo_90d | brl }}</span>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="panel">
+  <div class="panel-header">
+    <div>
+      <h2 class="panel-title">Cronograma de Vencimentos</h2>
+      <p class="panel-subtitle">Compromissos financeiros organizados cronologicamente para acompanhamento de liquidação.</p>
+    </div>
+    <div>
+      <a href="{{ url_for('dashboard.dashboard', tab='tab-cronograma', month=selected_month, year=selected_year, view=view_mode) }}" class="btn btn-secondary btn-sm">Gerenciar Contas</a>
+    </div>
+  </div>
+
+  {% if itens_cronograma %}
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Vencimento</th>
+          <th>Descrição</th>
+          <th>Categoria</th>
+          <th class="center">Parcela</th>
+          <th class="money">Valor</th>
+          <th class="center">Status</th>
+          <th class="center">Ação</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in itens_cronograma %}
+        <tr>
+          <td>{{ item.data_vencimento.strftime('%d/%m/%Y') }}</td>
+          <td>
+            <strong>{{ item.descricao }}</strong>
+            {% if item.is_fatura %}
+            <span class="badge badge-neutral" style="margin-left: var(--space-2);">Fatura Consolidada</span>
+            {% endif %}
+          </td>
+          <td>{{ item.categoria }}</td>
+          <td class="center">
+            {% if item.total_parcelas > 1 %}
+              {{ item.parcela_atual }} de {{ item.total_parcelas }}
+            {% else %}
+              Única
+            {% endif %}
+          </td>
+          <td class="money">{{ item.valor|brl }}</td>
+          <td class="center">
+            {% if item.pago %}
+              <span class="badge badge-paid">Pago</span>
+            {% elif item.data_vencimento < hoje %}
+              <span class="badge badge-overdue">Vencido</span>
+            {% else %}
+              <span class="badge badge-pending">Pendente</span>
+            {% endif %}
+          </td>
+          <td class="center">
+            {% if item.is_fatura %}
+            <form method="POST" action="{{ url_for('cards.toggle_fatura', cartao_id=item.cartao_id, mes=item.mes, ano=item.ano) }}" style="display: inline;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-sm {% if item.pago %}btn-secondary{% else %}btn-primary{% endif %}" style="white-space: nowrap;">
+                {{ 'Reabrir' if item.pago else 'Liquidar' }}
+              </button>
+            </form>
+            {% else %}
+            <form method="POST" action="{{ url_for('bills.toggle_conta', conta_id=item.id) }}" style="display: inline;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-sm {% if item.pago %}btn-secondary{% else %}btn-primary{% endif %}" style="white-space: nowrap;">
+                {{ 'Reabrir' if item.pago else 'Liquidar' }}
+              </button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p style="color: var(--color-ink-muted); margin-bottom: 0;">Nenhum compromisso financeiro cadastrado para o período selecionado.</p>
+  {% endif %}
+</div>
+
+{% if orcamentos_progresso %}
+<div class="panel">
+  <div class="panel-header">
+    <div>
+      <h2 class="panel-title">Acompanhamento de Orçamentos</h2>
+      <p class="panel-subtitle">Monitoramento de limites por categoria de gastos no mês.</p>
+    </div>
+  </div>
+
+  <div class="form-grid">
+    {% for orc in orcamentos_progresso %}
+    <div style="background-color: var(--color-paper-subtle); padding: var(--space-4); border-radius: var(--radius-md); border: 1px solid var(--color-card-border);">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-1);">
+        <strong>{{ orc.categoria }}</strong>
+        <span class="badge-val">{{ orc.gasto|brl }} / {{ orc.limite|brl }}</span>
+      </div>
+      <div class="progress-container">
+        <div class="progress-bar {% if orc.pct >= 100 %}danger{% elif orc.pct >= 80 %}warning{% else %}success{% endif %}" style="width: {{ [orc.pct, 100]|min }}%;"></div>
+      </div>
+      <div style="font-size: 12px; color: var(--color-ink-muted); text-align: right;">
+        {{ orc.pct }}% utilizado
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}

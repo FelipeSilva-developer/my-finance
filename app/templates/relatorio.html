@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Relatório financeiro consolidado de receitas, despesas e investimentos do período.">
+  <title>Relatório Financeiro: {{ mes_texto }}</title>
+  <link rel="stylesheet" href="../static/css/style.css">
+  <style>
+    /* Hallmark · cobalt · pre-emit critique: P5 H5 E5 S5 R5 V5 · clean print report using shared oklch tokens */
+    body {
+      background-color: var(--color-paper);
+      color: var(--color-ink);
+      padding: var(--space-6);
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+    .print-header {
+      text-align: center;
+      border-bottom: 1px solid var(--color-card-border);
+      padding-bottom: var(--space-5);
+      margin-bottom: var(--space-6);
+    }
+    .print-header h1 {
+      font-size: 24px;
+      margin-bottom: var(--space-2);
+      text-wrap: balance;
+    }
+    .print-header p {
+      color: var(--color-ink-muted);
+      margin-bottom: 0;
+    }
+    @media print {
+      body {
+        padding: 0;
+        background-color: var(--color-paper);
+        color: var(--color-ink);
+      }
+      .no-print {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="print-header">
+    <div style="display: flex; justify-content: center; margin-bottom: var(--space-3);">
+      <span class="brand-badge" aria-hidden="true" style="width: 40px; height: 40px;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+        </svg>
+      </span>
+    </div>
+    <h1>Relatório Financeiro Consolidado</h1>
+    <p>Competência: {{ mes_texto }} de {{ ano }}</p>
+  </div>
+
+  <div class="summary-grid" style="margin-bottom: var(--space-6);">
+    <div class="summary-card">
+      <span class="summary-label">Receitas Totais</span>
+      <span class="summary-value positive">{{ total_receitas|brl }}</span>
+    </div>
+    <div class="summary-card">
+      <span class="summary-label">Total Liquidado</span>
+      <span class="summary-value">{{ total_despesas_pagas|brl }}</span>
+    </div>
+    <div class="summary-card">
+      <span class="summary-label">Aportes Investidos</span>
+      <span class="summary-value">{{ total_investido|brl }}</span>
+    </div>
+    <div class="summary-card">
+      <span class="summary-label">Saldo Consolidado</span>
+      <span class="summary-value {% if saldo >= 0 %}positive{% else %}negative{% endif %}">{{ saldo|brl }}</span>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header">
+      <h2 class="panel-title">Entradas de Recursos (Receitas)</h2>
+    </div>
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Data Entrada</th>
+            <th>Descrição</th>
+            <th>Categoria</th>
+            <th class="money">Valor</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in receitas %}
+          <tr>
+            <td>{{ r.data_registro.strftime('%d/%m/%Y') }}</td>
+            <td><strong>{{ r.descricao }}</strong></td>
+            <td>{{ r.categoria }}</td>
+            <td class="money positive">{{ r.valor|brl }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" style="text-align: center; color: var(--color-ink-muted);">Nenhuma receita registrada neste período.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header">
+      <h2 class="panel-title">Saídas de Recursos (Contas e Faturas)</h2>
+    </div>
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Vencimento</th>
+            <th>Descrição</th>
+            <th>Categoria</th>
+            <th class="center">Situação</th>
+            <th class="money">Valor</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for d in despesas %}
+          <tr>
+            <td>{{ d.data_vencimento.strftime('%d/%m/%Y') }}</td>
+            <td><strong>{{ d.descricao }}</strong></td>
+            <td>{{ d.categoria }}</td>
+            <td class="center">
+              <span class="badge {% if d.pago %}badge-paid{% else %}badge-pending{% endif %}">
+                {{ 'Pago' if d.pago else 'Pendente' }}
+              </span>
+            </td>
+            <td class="money">{{ d.valor|brl }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" style="text-align: center; color: var(--color-ink-muted);">Nenhuma despesa registrada neste período.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% if investimentos %}
+  <div class="panel">
+    <div class="panel-header">
+      <h2 class="panel-title">Investimentos e Aportes Patrimoniais</h2>
+    </div>
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Data Aporte</th>
+            <th>Ativo / Aplicação</th>
+            <th>Tipo</th>
+            <th class="money">Valor Aporte</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for i in investimentos %}
+          <tr>
+            <td>{{ i.data_aporte.strftime('%d/%m/%Y') }}</td>
+            <td><strong>{{ i.ativo }}</strong></td>
+            <td>{{ i.tipo }}</td>
+            <td class="money">{{ i.valor_aporte|brl }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="no-print" style="margin-top: var(--space-6); text-align: center;">
+    <button type="button" class="btn btn-primary" onclick="window.print()">Imprimir / Salvar PDF</button>
+  </div>
+</body>
+</html>
