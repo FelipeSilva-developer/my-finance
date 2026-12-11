@@ -1,5 +1,6 @@
 from __future__ import annotations
 import os
+import secrets
 from pathlib import Path
 from datetime import timedelta, date, datetime
 from decimal import Decimal, ROUND_HALF_UP
@@ -10,11 +11,31 @@ from app.models import db, ZERO
 
 csrf = CSRFProtect()
 
+
+def chave_persistente(raiz: Path) -> str:
+    """Lê (ou cria, uma única vez) a chave de sessão em instance/secret_key.
+
+    Assim o login continua válido depois de reiniciar o servidor, e a chave nunca
+    fica escrita no código-fonte.
+    """
+    arquivo = raiz / "instance" / "secret_key"
+    if arquivo.exists():
+        chave = arquivo.read_text(encoding="utf-8").strip()
+        if len(chave) >= 32:
+            return chave
+    chave = secrets.token_hex(32)
+    arquivo.parent.mkdir(parents=True, exist_ok=True)
+    arquivo.write_text(chave, encoding="utf-8")
+    return chave
+
 def create_app(test_config: dict | None = None) -> Flask:
     app = Flask(__name__)
     
     app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(minutes=60)
-    app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "my-finance-secret-key-prod-2026")
+    # Chave de sessão: variável de ambiente, ou um arquivo local criado uma única vez.
+    app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY") or chave_persistente(Path(__file__).resolve().parent.parent)
+    app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+    app.config["SESSION_COOKIE_HTTPONLY"] = True
     
     base_dir = Path(__file__).resolve().parent.parent
     db_path = base_dir / "financeiro.db"
@@ -33,8 +54,15 @@ def create_app(test_config: dict | None = None) -> Flask:
     if test_config:
         app.config.update(test_config)
         
+    # Limite global de upload (comprovantes e extratos têm limite próprio, menor).
+    app.config["MAX_CONTENT_LENGTH"] = 6 * 1024 * 1024
+
     csrf.init_app(app)
     db.init_app(app)
+
+    @app.context_processor
+    def inject_app_version():
+        return {"app_version": APP_VERSION}
 
     # Template filters
     @app.template_filter("brl")
@@ -81,7 +109,10 @@ def create_app(test_config: dict | None = None) -> Flask:
     from app.blueprints.accounts import accounts_bp
     from app.blueprints.projection import projection_bp
     from app.blueprints.backup import backup_bp
+    from app.blueprints.features import features_bp
+    from app.version import APP_VERSION
 
+    app.register_blueprint(features_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(dashboard_bp)
     app.register_blueprint(transactions_bp)

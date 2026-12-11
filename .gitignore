@@ -12,3 +12,10 @@ pip-delete-this-directory.txt
 *.db.bak
 .playwright-mcp/
 
+instance/
+screenshots-review/
+
+# Banco local com dados financeiros reais: nunca versionar
+financeiro.db
+*.db
+uploads/
