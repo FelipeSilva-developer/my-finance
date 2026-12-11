@@ -5,9 +5,9 @@ import sqlite3
 import tempfile
 import io
 from datetime import datetime
-from flask import Blueprint, request, redirect, url_for, session, flash, send_file, current_app
+from flask import Blueprint, request, redirect, url_for, flash, send_file, current_app
 from app.models import db
-from app.blueprints.auth import login_required
+from app.blueprints.auth import admin_required
 
 backup_bp = Blueprint("backup", __name__)
 
@@ -24,7 +24,7 @@ def _get_sqlite_path() -> str | None:
     return None
 
 @backup_bp.route("/backup/download", methods=["GET"])
-@login_required
+@admin_required
 def download_backup():
     db.session.commit()
     db_path = _get_sqlite_path()
@@ -62,7 +62,7 @@ def download_backup():
     )
 
 @backup_bp.route("/backup/restore", methods=["POST"])
-@login_required
+@admin_required
 def restore_backup():
     file = request.files.get("backup_file")
     if not file or not file.filename:
@@ -105,7 +105,7 @@ def restore_backup():
 
         required_tables = {"user", "movimentacao", "conta_pagar"}
         if not required_tables.issubset(set(tables)):
-            flash("O arquivo não contém a estrutura de tabelas necessária do My Finance.", "danger")
+            flash("O arquivo não contém a estrutura de tabelas necessária do Contas em Dia.", "danger")
             return redirect(url_for("auth.perfil"))
 
         # 4. Substituição do banco de dados ativo

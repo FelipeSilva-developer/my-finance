@@ -1,22 +1,25 @@
 from __future__ import annotations
-from datetime import datetime
-from flask import Blueprint, request, redirect, url_for, session
-from app.models import db, to_decimal, get_today_br, Movimentacao
+from decimal import Decimal
+from flask import Blueprint, request, redirect, url_for, session, abort
+from app.models import db, get_today_br, Movimentacao
 from app.blueprints.auth import normal_user_required
+from app.services.input_parsing import parse_conta_bancaria_id, parse_date_br, parse_decimal_br
+from app.services.regras import aplicar_regra, regras_do_usuario
 
 transactions_bp = Blueprint("transactions", __name__)
 
 @transactions_bp.route("/receita/add", methods=["POST"])
 @normal_user_required
 def add_receita():
-    descricao = request.form.get("descricao", "").strip()
-    categoria = request.form.get("categoria") or "Outros"
-    valor = to_decimal(request.form.get("valor"))
-    data_str = request.form.get("data")
-    data_mov = datetime.strptime(data_str, "%Y-%m-%d").date() if data_str else get_today_br()
-    conta_id_raw = request.form.get("conta_bancaria_id")
-    conta_id = int(conta_id_raw) if conta_id_raw and conta_id_raw.isdigit() else None
-    
+    uid = session["user_id"]
+    descricao = (request.form.get("descricao") or "").strip()
+    if not descricao:
+        abort(400)
+    categoria = aplicar_regra(descricao, request.form.get("categoria"), regras_do_usuario(uid))
+    valor = parse_decimal_br(request.form.get("valor"), minimum=Decimal("0.01"))
+    data_mov = parse_date_br(request.form.get("data")) or get_today_br()
+    conta_id = parse_conta_bancaria_id(request.form.get("conta_bancaria_id"), uid)
+
     db.session.add(Movimentacao(
         user_id=session["user_id"],
         conta_bancaria_id=conta_id,
@@ -31,15 +34,18 @@ def add_receita():
 @transactions_bp.route("/receita/<int:id>/edit", methods=["POST"])
 @normal_user_required
 def edit_receita(id: int):
-    m = Movimentacao.query.filter_by(id=id, user_id=session["user_id"]).first_or_404()
-    m.descricao = request.form.get("descricao", "").strip()
+    uid = session["user_id"]
+    m = Movimentacao.query.filter_by(id=id, user_id=uid).first_or_404()
+    descricao = (request.form.get("descricao") or "").strip()
+    if not descricao:
+        abort(400)
+    m.descricao = descricao
     m.categoria = request.form.get("categoria") or "Outros"
-    m.valor = to_decimal(request.form.get("valor"))
-    conta_id_raw = request.form.get("conta_bancaria_id")
-    m.conta_bancaria_id = int(conta_id_raw) if conta_id_raw and conta_id_raw.isdigit() else None
-    data_str = request.form.get("data")
-    if data_str:
-        m.data_registro = datetime.strptime(data_str, "%Y-%m-%d").date()
+    m.valor = parse_decimal_br(request.form.get("valor"), minimum=Decimal("0.01"))
+    m.conta_bancaria_id = parse_conta_bancaria_id(request.form.get("conta_bancaria_id"), uid)
+    data_nova = parse_date_br(request.form.get("data"))
+    if data_nova:
+        m.data_registro = data_nova
     db.session.commit()
     return redirect(url_for("dashboard.dashboard", month=m.data_registro.month, year=m.data_registro.year, tab="tab-receitas"))
 

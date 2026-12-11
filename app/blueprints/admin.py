@@ -1,13 +1,14 @@
 from __future__ import annotations
 from datetime import datetime, timezone
 from decimal import Decimal, ROUND_HALF_UP
-from flask import Blueprint, render_template, request, redirect, url_for, session, flash
+from flask import Blueprint, render_template, request, redirect, url_for, session, flash, abort
 from werkzeug.security import generate_password_hash
 from app.models import (
-    db, ZERO, to_decimal, User, Categoria, OrcamentoMensal,
+    db, ZERO, User, Categoria, OrcamentoMensal,
     ContaPagar, Movimentacao, DespesaCartao
 )
-from app.blueprints.auth import admin_required, normal_user_required
+from app.blueprints.auth import admin_required, normal_user_required, senha_valida, MSG_SENHA_CURTA
+from app.services.input_parsing import parse_decimal_br
 
 admin_bp = Blueprint("admin", __name__)
 
@@ -30,7 +31,9 @@ def add_user():
     username = (request.form.get("username") or "").strip()
     senha = request.form.get("senha")
     if username and senha:
-        if not User.query.filter_by(username=username).first():
+        if not senha_valida(senha):
+            flash(MSG_SENHA_CURTA, "error")
+        elif not User.query.filter_by(username=username).first():
             db.session.add(User(
                 username=username,
                 password_hash=generate_password_hash(senha),
@@ -48,7 +51,9 @@ def add_user():
 def edit_user(id: int):
     user = db.get_or_404(User, id)
     senha = request.form.get("senha")
-    if senha:
+    if senha and not senha_valida(senha):
+        flash(MSG_SENHA_CURTA, "error")
+    elif senha:
         user.password_hash = generate_password_hash(senha)
         db.session.commit()
         flash(f"Senha do usuário {user.username} atualizada!", "success")
@@ -109,32 +114,10 @@ def delete_categoria(id: int):
     db.session.commit()
     return redirect(url_for("admin.configuracoes"))
 
-@admin_bp.route("/orcamento/add", methods=["POST"])
-@normal_user_required
-def add_orcamento():
-    categoria = request.form.get("categoria")
-    limite = to_decimal(request.form.get("limite"))
-    if categoria and limite > ZERO:
-        orc = OrcamentoMensal.query.filter_by(user_id=session["user_id"], categoria=categoria).first()
-        if orc:
-            orc.limite = limite
-        else:
-            db.session.add(OrcamentoMensal(user_id=session["user_id"], categoria=categoria, limite=limite))
-        db.session.commit()
-    return redirect(url_for("dashboard.dashboard", tab="tab-visao"))
-
-@admin_bp.route("/orcamento/<int:id>/delete", methods=["POST"])
-@normal_user_required
-def delete_orcamento(id: int):
-    orc = OrcamentoMensal.query.filter_by(id=id, user_id=session["user_id"]).first_or_404()
-    db.session.delete(orc)
-    db.session.commit()
-    return redirect(url_for("dashboard.dashboard", tab="tab-visao"))
-
 @admin_bp.route("/orcamento/auto", methods=["POST"])
 @normal_user_required
 def auto_orcamento():
-    renda = to_decimal(request.form.get("renda_base_hidden", "0"))
+    renda = parse_decimal_br(request.form.get("renda_base_hidden"))
     perfil = request.form.get("perfil_orcamento_hidden")
 
     if renda <= ZERO:
@@ -161,6 +144,8 @@ def auto_orcamento():
         if not lista_cats:
             return
         v_cat = (valor_total / Decimal(len(lista_cats))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        if v_cat <= ZERO:
+            return
         for c in lista_cats:
             orc = OrcamentoMensal.query.filter_by(user_id=session["user_id"], categoria=c.nome).first()
             if orc:

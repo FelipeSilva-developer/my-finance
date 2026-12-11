@@ -145,8 +145,8 @@ def test_projecao_fluxo_caixa_and_simulator(app):
 
 
 def test_backup_download_and_restore(client, app):
-    # Login como felipe
-    client.post("/login", data={"username": "felipe", "senha": "user123"}, follow_redirects=True)
+    # Backup é restrito a administradores (usuário comum recebe redirect; ver test_security_hardening)
+    client.post("/login", data={"username": "admin", "senha": "admin123"}, follow_redirects=True)
 
     # 1. Teste de download de backup
     resp_download = client.get("/backup/download")

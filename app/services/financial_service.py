@@ -4,6 +4,7 @@ import copy
 from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
 from sqlalchemy import extract
+from app.services.parcelas import dividir_em_parcelas
 from app.models import (
     db, ZERO, to_decimal, Movimentacao, ContaPagar, Investimento,
     CartaoCredito, DespesaCartao, MetaPatrimonial, Divida, FaturaVirtual,
@@ -139,15 +140,13 @@ def calc_projecao_fluxo_caixa(user_id: int, start_date: date | None = None, mese
     if start_date is None:
         start_date = get_today_br()
     
-    # 1. Saldo inicial consolidado
+    # 1. Saldo inicial: tudo que já está registrado. Contas bancárias já refletem
+    # seus lançamentos; lançamentos/contas sem conta entram aqui à parte.
     contas_bancarias = ContaBancaria.query.filter_by(user_id=user_id, ativo=True).all()
-    if contas_bancarias:
-        saldo_inicial_total = sum([c.saldo_atual for c in contas_bancarias])
-    else:
-        # Fallback: total receitas passadas - total contas pagas passadas
-        tot_rec = sum([to_decimal(m.valor) for m in Movimentacao.query.filter_by(user_id=user_id).all()])
-        tot_pag = sum([to_decimal(c.valor) for c in ContaPagar.query.filter_by(user_id=user_id, pago=True).all()])
-        saldo_inicial_total = tot_rec - tot_pag
+    saldo_contas = sum([c.saldo_atual for c in contas_bancarias], ZERO)
+    rec_sem_conta = sum([to_decimal(m.valor) for m in Movimentacao.query.filter_by(user_id=user_id, conta_bancaria_id=None).all()], ZERO)
+    pag_sem_conta = sum([to_decimal(c.valor) for c in ContaPagar.query.filter_by(user_id=user_id, pago=True, conta_bancaria_id=None).all()], ZERO)
+    saldo_inicial_total = saldo_contas + rec_sem_conta - pag_sem_conta
 
     # 2. Média histórica de receitas mensais
     todas_rec = Movimentacao.query.filter_by(user_id=user_id).all()
@@ -155,7 +154,7 @@ def calc_projecao_fluxo_caixa(user_id: int, start_date: date | None = None, mese
     for r in todas_rec:
         key = (r.data_registro.year, r.data_registro.month)
         rec_by_month[key] = rec_by_month.get(key, ZERO) + to_decimal(r.valor)
-    
+
     if rec_by_month:
         media_receita = sum(rec_by_month.values()) / Decimal(len(rec_by_month))
         media_receita = media_receita.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
@@ -171,10 +170,14 @@ def calc_projecao_fluxo_caixa(user_id: int, start_date: date | None = None, mese
         m = dt_alvo.month
         y = dt_alvo.year
 
-        # Receita prevista para o mês
-        rec_real_ou_prevista = rec_by_month.get((y, m), media_receita)
-        if rec_real_ou_prevista <= ZERO:
-            rec_real_ou_prevista = media_receita
+        # Receita: no mês corrente ela já está no saldo inicial (não somar de novo).
+        # Meses futuros usam a receita real registrada ou a média histórica.
+        if i == 0:
+            rec_real_ou_prevista = ZERO
+        else:
+            rec_real_ou_prevista = rec_by_month.get((y, m), media_receita)
+            if rec_real_ou_prevista <= ZERO:
+                rec_real_ou_prevista = media_receita
 
         # Contas a pagar agendadas para este mês
         contas_mes = ContaPagar.query.filter(
@@ -263,23 +266,24 @@ def simular_despesa_fluxo(
     if parcelas <= 0:
         parcelas = 1
     
-    valor_parcela = (valor_total / Decimal(parcelas)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-    
+    valores_parcela = dividir_em_parcelas(valor_total, parcelas)
+    valor_parcela = valores_parcela[0]
+
     saldo_anterior = simulacao["saldo_inicial_total"]
     parcelas_aplicadas = 0
 
     for item in simulacao["meses"]:
         m = item["mes"]
         y = item["ano"]
-        
+
         # Verifica se este mês é >= ao mês de início
         mes_index = (y - ano_inicio) * 12 + (m - mes_inicio)
-        
+
         item["saldo_inicial"] = saldo_anterior
         adicional_parcela = ZERO
-        
+
         if 0 <= mes_index < parcelas:
-            adicional_parcela = valor_parcela
+            adicional_parcela = valores_parcela[mes_index]
             parcelas_aplicadas += 1
             
         item["despesa_simulada"] = adicional_parcela

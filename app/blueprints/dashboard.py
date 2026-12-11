@@ -2,16 +2,20 @@ from __future__ import annotations
 import calendar
 from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
-from flask import Blueprint, render_template, request, session
+from flask import Blueprint, render_template, request, session, abort
 from app.models import (
     ZERO, to_decimal, get_today_br, Categoria, CartaoCredito, Movimentacao,
     ContaPagar, Investimento, DespesaCartao, MetaPatrimonial, Divida, OrcamentoMensal,
-    ContaBancaria, TransferenciaInterna
+    ContaBancaria, TransferenciaInterna, RegraCategoria
 )
 from app.services.financial_service import (
     calc_resumo_financeiro, build_faturas_virtuais, calc_cartoes_info,
     calc_metas_progresso, calc_alertas, calc_projecao_fluxo_caixa
 )
+from app.services.alertas import alertas_vencimento_proximo, alertas_orcamento, alertas_saldo_negativo
+from app.services.patrimonio import calc_patrimonio, registrar_snapshot, historico as historico_patrimonio_usuario
+from app.services.recorrencias import detectar_recorrencias
+from app.services.input_parsing import parse_int
 from app.blueprints.auth import normal_user_required
 
 dashboard_bp = Blueprint("dashboard", __name__)
@@ -21,9 +25,9 @@ dashboard_bp = Blueprint("dashboard", __name__)
 def dashboard():
     hoje = get_today_br()
     uid = session["user_id"]
-    view_mode = request.args.get("view", "mensal")
-    selected_month = int(request.args.get("month", hoje.month))
-    selected_year = int(request.args.get("year", hoje.year))
+    view_mode = "anual" if request.args.get("view") == "anual" else "mensal"
+    selected_month = parse_int(request.args.get("month"), default=hoje.month, minimum=1, maximum=12)
+    selected_year = parse_int(request.args.get("year"), default=hoje.year, minimum=2000, maximum=2100)
     current_tab = request.args.get("tab", "tab-visao")
 
     categorias_despesa = Categoria.query.filter(Categoria.tipo.like('despesa%')).order_by(Categoria.nome.asc()).all()
@@ -77,6 +81,8 @@ def dashboard():
     alertas = calc_alertas(itens_cronograma, hoje)
 
     todas_despesas_pendentes = DespesaCartao.query.filter_by(user_id=uid, pago=False).all()
+    todas_contas = ContaPagar.query.filter_by(user_id=uid).all()
+    alertas += alertas_vencimento_proximo(todas_contas, hoje)
     cartoes_info = calc_cartoes_info(cartoes, todas_despesas_pendentes)
     metas_progresso = calc_metas_progresso(metas_db, carteira_ativa)
 
@@ -102,11 +108,11 @@ def dashboard():
     chart_labels_receitas = list(receitas_por_categoria.keys())
     chart_data_receitas = [float(val) for val in receitas_por_categoria.values()]
 
-    orcamentos_db = OrcamentoMensal.query.filter_by(user_id=uid).all()
+    orcamentos_db = OrcamentoMensal.query.filter_by(user_id=uid).order_by(OrcamentoMensal.categoria).all()
     orcamentos_progresso = []
     for orc in orcamentos_db:
         gasto_cat = gastos_por_categoria.get(orc.categoria, ZERO)
-        pct = (gasto_cat / orc.limite * 100) if orc.limite > 0 else 0
+        pct = (gasto_cat / orc.limite * 100) if orc.limite > 0 else Decimal("0")
         orcamentos_progresso.append({
             'id': orc.id,
             'categoria': orc.categoria,
@@ -114,6 +120,7 @@ def dashboard():
             'gasto': gasto_cat,
             'pct': float(pct.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
         })
+    alertas += alertas_orcamento(orcamentos_progresso)
 
     anual_receitas = [0.0] * 12
     anual_despesas = [0.0] * 12
@@ -157,7 +164,25 @@ def dashboard():
         TransferenciaInterna.id.desc()
     ).all()
     saldo_total_contas = sum([c.saldo_atual for c in contas_bancarias]) if contas_bancarias else saldo_consolidado
+    alertas += alertas_saldo_negativo(contas_bancarias)
     projecao_90d = calc_projecao_fluxo_caixa(user_id=uid, start_date=hoje, meses=3)
+
+    # Patrimônio líquido: contas + investimentos + a receber − dívidas − faturas pendentes.
+    a_receber = sum([d.saldo_devedor for d in me_devem_dividas if not d.quitada], ZERO)
+    faturas_pendentes = sum([to_decimal(d.valor) for d in todas_despesas_pendentes], ZERO)
+    patrimonio = calc_patrimonio(
+        saldos_contas=[c.saldo_atual for c in contas_bancarias] or [saldo_consolidado],
+        investimentos=sum([to_decimal(i.valor_atual) for i in carteira_ativa], ZERO),
+        a_receber=a_receber,
+        dividas_a_pagar=total_devo_saldo,
+        faturas_pendentes=faturas_pendentes,
+    )
+    registrar_snapshot(uid, hoje, patrimonio["liquido"])
+    historico_patrimonio = historico_patrimonio_usuario(uid)
+
+    recorrencias = detectar_recorrencias([(c.descricao, c.valor, c.data_vencimento) for c in todas_contas], ate=hoje)
+    regras_categoria = RegraCategoria.query.filter_by(user_id=uid).order_by(RegraCategoria.palavra_chave).all()
+    orcamento_categorias = [c.nome for c in categorias_despesa]
 
     return render_template(
         "dashboard.html",
@@ -208,7 +233,12 @@ def dashboard():
         pct_receber_pago=pct_receber_pago,
         total_ofertas_acordo=total_ofertas_acordo,
         total_economia_potencial=total_economia_potencial,
-        total_economia_alcancada=total_economia_alcancada
+        total_economia_alcancada=total_economia_alcancada,
+        patrimonio=patrimonio,
+        historico_patrimonio=historico_patrimonio,
+        recorrencias=recorrencias,
+        regras_categoria=regras_categoria,
+        orcamento_categorias=orcamento_categorias,
     )
 
 @dashboard_bp.route("/ajuda", methods=["GET"])
@@ -220,6 +250,8 @@ def ajuda():
 @normal_user_required
 def relatorio_pdf(mes: int, ano: int):
     uid = session["user_id"]
+    if not (0 <= mes <= 12) or not (2000 <= ano <= 2100):
+        abort(404)
     if mes == 0:
         fd, ld, mes_texto = date(ano, 1, 1), date(ano, 12, 31), f"Ano Completo ({ano})"
         despesas_cartao = DespesaCartao.query.filter_by(user_id=uid, ano_fatura=ano).all()

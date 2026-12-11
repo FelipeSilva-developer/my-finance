@@ -64,6 +64,8 @@ class Movimentacao(db.Model):
     categoria = db.Column(db.String(50), nullable=False)
     valor = db.Column(db.Numeric(12, 2), nullable=False, default=ZERO)
     data_registro = db.Column(db.Date, nullable=False, default=get_today_br)
+    anexo_arquivo = db.Column(db.String(120), nullable=True)
+    anexo_nome = db.Column(db.String(160), nullable=True)
 
 class ContaPagar(db.Model):
     __tablename__ = "conta_pagar"
@@ -82,6 +84,25 @@ class ContaPagar(db.Model):
     @property
     def is_fatura(self) -> bool:
         return False
+
+
+class RegraCategoria(db.Model):
+    """Palavra-chave que define a categoria automaticamente ao lançar uma despesa/receita."""
+    __tablename__ = "regra_categoria"
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    palavra_chave = db.Column(db.String(60), nullable=False)
+    categoria = db.Column(db.String(50), nullable=False)
+
+
+class PatrimonioSnapshot(db.Model):
+    """Foto diária do patrimônio líquido, usada no gráfico de evolução."""
+    __tablename__ = "patrimonio_snapshot"
+    __table_args__ = (db.UniqueConstraint('user_id', 'data', name='uq_patrimonio_user_data'),)
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    data = db.Column(db.Date, nullable=False)
+    valor = db.Column(db.Numeric(12, 2), nullable=False, default=ZERO)
 
 class MetaPatrimonial(db.Model):
     __tablename__ = "meta_patrimonial"
@@ -104,6 +125,7 @@ class Investimento(db.Model):
     data_aporte = db.Column(db.Date, nullable=False, default=get_today_br)
     meta_id = db.Column(db.Integer, db.ForeignKey('meta_patrimonial.id'), nullable=True)
     resgatado = db.Column(db.Boolean, nullable=False, default=False)
+    conta_bancaria_id = db.Column(db.Integer, db.ForeignKey('conta_bancaria.id'), nullable=True)
 
 class CartaoCredito(db.Model):
     __tablename__ = "cartao_credito"
@@ -113,6 +135,7 @@ class CartaoCredito(db.Model):
     limite = db.Column(db.Numeric(12, 2), nullable=False, default=ZERO)
     dia_fechamento = db.Column(db.Integer, nullable=False, default=5)
     dia_vencimento = db.Column(db.Integer, nullable=False, default=10)
+    conta_pagamento_id = db.Column(db.Integer, db.ForeignKey('conta_bancaria.id'), nullable=True)
     despesas = db.relationship('DespesaCartao', backref='cartao', lazy=True, cascade="all, delete-orphan")
 
 class DespesaCartao(db.Model):
@@ -198,11 +221,9 @@ class FaturaVirtual:
         self.total_parcelas = 1
         self.parcela_atual = 1
         self.is_fatura = True
-        try:
-            self.data_vencimento = date(ano, mes, dia_vencimento)
-        except ValueError:
-            _, last_day = calendar.monthrange(ano, mes)
-            self.data_vencimento = date(ano, mes, min(dia_vencimento, last_day))
+        # Dia 31 em mês de 30 dias vira o último dia do mês; dias fora de 1-31 nunca quebram a página.
+        _, last_day = calendar.monthrange(ano, mes)
+        self.data_vencimento = date(ano, mes, min(max(dia_vencimento, 1), last_day))
 
 
 class ContaBancaria(db.Model):
@@ -240,7 +261,16 @@ class ContaBancaria(db.Model):
         desp = sum([to_decimal(c.valor) for c in self.contas_pagar if c.pago])
         enviadas = sum([to_decimal(t.valor) for t in self.transferencias_enviadas])
         recebidas = sum([to_decimal(t.valor) for t in self.transferencias_recebidas])
-        return to_decimal(self.saldo_inicial) + rec - desp - enviadas + recebidas
+        faturas_pagas = sum([
+            to_decimal(dc.valor)
+            for dc in DespesaCartao.query.join(CartaoCredito, DespesaCartao.cartao_id == CartaoCredito.id)
+            .filter(CartaoCredito.conta_pagamento_id == self.id, DespesaCartao.pago.is_(True)).all()
+        ])
+        aportes = sum([
+            to_decimal(i.valor_aporte)
+            for i in Investimento.query.filter_by(conta_bancaria_id=self.id).all()
+        ])
+        return to_decimal(self.saldo_inicial) + rec - desp - enviadas + recebidas - faturas_pagas - aportes
 
 
 class TransferenciaInterna(db.Model):
