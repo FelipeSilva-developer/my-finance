@@ -57,6 +57,32 @@ def calc_resumo_financeiro(
         "patrimonio_total": patrimonio_total,
     }
 
+def calc_resumo_mensal(
+    movimentacoes: list[Movimentacao],
+    contas: list[ContaPagar],
+    despesas_cartao: list[DespesaCartao],
+    investimentos: list[Investimento],
+) -> list[dict]:
+    """Os 12 meses do ano com a mesma fórmula do resumo do período: a soma dos saldos é o saldo do ano."""
+    meses = []
+    for mes in range(1, 13):
+        r = calc_resumo_financeiro(
+            [m for m in movimentacoes if m.data_registro.month == mes],
+            [c for c in contas if c.data_vencimento.month == mes],
+            [dc for dc in despesas_cartao if dc.mes_fatura == mes],
+            [i for i in investimentos if i.data_aporte.month == mes],
+            [],
+        )
+        meses.append({
+            "mes": mes,
+            "receitas": r["total_receitas"],
+            "contas_pagas": r["total_contas_pagas"],
+            "aportes": r["total_investido_mes"],
+            "saldo": r["saldo_consolidado"],
+        })
+    return meses
+
+
 def build_faturas_virtuais(
     cartoes: list[CartaoCredito],
     despesas_cartao: list[DespesaCartao],

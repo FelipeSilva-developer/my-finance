@@ -46,6 +46,52 @@
   </div>
 </section>
 
+{% if view_mode == 'anual' and resumo_mensal %}
+{% set nomes_meses = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'] %}
+<section class="panel" aria-labelledby="mes-a-mes-titulo">
+  <div class="panel-header">
+    <div>
+      <h2 id="mes-a-mes-titulo" class="panel-title">Mês a mês</h2>
+      <p class="panel-subtitle">O saldo do ano é a soma dos saldos de cada mês. Meses sem lançamento aparecem zerados.</p>
+    </div>
+  </div>
+  <div class="table-responsive">
+    <table class="data-table">
+      <caption class="visually-hidden">Receitas, contas pagas, aportes e saldo de cada mês de {{ selected_year }}</caption>
+      <thead>
+        <tr>
+          <th scope="col">Mês</th>
+          <th scope="col" class="money">Receitas</th>
+          <th scope="col" class="money">Contas pagas</th>
+          <th scope="col" class="money">Aportes</th>
+          <th scope="col" class="money">Saldo</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in resumo_mensal %}
+        <tr{% if not (m.receitas or m.contas_pagas or m.aportes) %} class="muted"{% endif %}>
+          <th scope="row">{{ nomes_meses[m.mes - 1] }}</th>
+          <td class="money">{{ dinheiro(m.receitas) }}</td>
+          <td class="money">{{ dinheiro(m.contas_pagas) }}</td>
+          <td class="money">{{ dinheiro(m.aportes) }}</td>
+          <td class="money {{ cor_valor(m.saldo) }}">{{ dinheiro(m.saldo) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <th scope="row">Total do ano</th>
+          <td class="money">{{ dinheiro(total_receitas) }}</td>
+          <td class="money">{{ dinheiro(total_contas_pagas) }}</td>
+          <td class="money">{{ dinheiro(total_investido) }}</td>
+          <td class="money {{ cor_valor(saldo_consolidado) }}">{{ dinheiro(saldo_consolidado) }}</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</section>
+{% endif %}
+
 <section class="panel panel-hero" aria-labelledby="patrimonio-titulo">
   <div class="panel-header">
     <div>

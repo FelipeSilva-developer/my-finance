@@ -10,7 +10,7 @@ from app.models import (
 )
 from app.services.financial_service import (
     calc_resumo_financeiro, build_faturas_virtuais, calc_cartoes_info,
-    calc_metas_progresso, calc_alertas, calc_projecao_fluxo_caixa
+    calc_metas_progresso, calc_alertas, calc_projecao_fluxo_caixa, calc_resumo_mensal
 )
 from app.services.alertas import alertas_vencimento_proximo, alertas_orcamento, alertas_saldo_negativo
 from app.services.patrimonio import calc_patrimonio, registrar_snapshot, reconstruir_historico, historico as historico_patrimonio_usuario
@@ -110,30 +110,24 @@ def dashboard():
 
     orcamentos_db = OrcamentoMensal.query.filter_by(user_id=uid).order_by(OrcamentoMensal.categoria).all()
     orcamentos_progresso = []
+    meses_no_periodo = 12 if view_mode == "anual" else 1  # o limite cadastrado é mensal
     for orc in orcamentos_db:
         gasto_cat = gastos_por_categoria.get(orc.categoria, ZERO)
-        pct = (gasto_cat / orc.limite * 100) if orc.limite > 0 else Decimal("0")
+        limite_periodo = to_decimal(orc.limite) * meses_no_periodo
+        pct = (gasto_cat / limite_periodo * 100) if limite_periodo > 0 else Decimal("0")
         orcamentos_progresso.append({
             'id': orc.id,
             'categoria': orc.categoria,
-            'limite': orc.limite,
+            'limite': limite_periodo,
             'gasto': gasto_cat,
             'pct': float(pct.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
         })
     alertas += alertas_orcamento(orcamentos_progresso)
 
-    anual_receitas = [0.0] * 12
-    anual_despesas = [0.0] * 12
-    if view_mode == "anual":
-        for m_item in movimentacoes:
-            if m_item.data_registro:
-                anual_receitas[m_item.data_registro.month - 1] += float(to_decimal(m_item.valor))
-        for c_item in contas:
-            if c_item.data_vencimento:
-                anual_despesas[c_item.data_vencimento.month - 1] += float(to_decimal(c_item.valor))
-        for dc_item in despesas_cartao:
-            if dc_item.mes_fatura:
-                anual_despesas[dc_item.mes_fatura - 1] += float(to_decimal(dc_item.valor))
+    resumo_mensal = (
+        calc_resumo_mensal(movimentacoes, contas, despesas_cartao, investimentos_mes)
+        if view_mode == "anual" else []
+    )
 
     dividas_db = Divida.query.filter_by(user_id=uid).order_by(Divida.quitada.asc(), Divida.id.desc()).all()
     minhas_dividas = [d for d in dividas_db if d.tipo == 'eu_devo']
@@ -221,8 +215,7 @@ def dashboard():
         cartoes=cartoes,
         despesas_cartao=despesas_cartao,
         current_tab=current_tab,
-        anual_receitas=anual_receitas,
-        anual_despesas=anual_despesas,
+        resumo_mensal=resumo_mensal,
         metas=metas_db,
         dividas=dividas_db,
         minhas_dividas=minhas_dividas,
