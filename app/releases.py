@@ -10,6 +10,15 @@ from __future__ import annotations
 
 RELEASES: list[dict] = [
     {
+        "version": "12.2",
+        "date": "2026-12-11",
+        "title": "Visão anual mês a mês",
+        "items": [
+            "A visão anual ganha a tabela Mês a mês, com receitas, contas pagas, aportes e saldo de cada mês, e o total do ano.",
+            "Correção: na visão anual, os orçamentos passam a ser comparados com o limite do ano (12 vezes o limite mensal), em vez de acusar estouro por comparar o gasto do ano com o limite de um mês.",
+        ],
+    },
+    {
         "version": "12.1",
         "date": "2026-12-11",
         "title": "Bens no patrimônio, histórico completo e simulador corrigido",

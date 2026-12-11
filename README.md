@@ -4,7 +4,7 @@ Controle financeiro pessoal para uso doméstico. Ele reúne contas bancárias, r
 
 O sistema roda em um computador da casa e é acessado pelo navegador, só pela rede local. Ele não foi feito para ficar exposto na internet.
 
-Versão atual: **v12.1**. O histórico completo está na aba **Novidades**, dentro do app.
+Versão atual: **v12.2**. O histórico completo está na aba **Novidades**, dentro do app.
 
 ## O que ele faz
 
