@@ -94,6 +94,82 @@
   {% endif %}
 </section>
 
+<section class="panel" aria-labelledby="bens-titulo">
+  <div class="panel-header">
+    <div>
+      <h2 id="bens-titulo" class="panel-title">Bens</h2>
+      <p class="panel-subtitle">Imóveis e veículos entram no patrimônio pelo valor de mercado. Atualize de tempos em tempos (FIPE, avaliação do imóvel).</p>
+    </div>
+    <button type="button" class="btn btn-primary btn-sm" data-open-dialog="dlg-add-bem">Novo bem</button>
+  </div>
+
+  {% if bens %}
+  <div class="table-responsive">
+    <table class="data-table">
+      <caption class="visually-hidden">Bens cadastrados</caption>
+      <thead>
+        <tr>
+          <th scope="col">Bem</th>
+          <th scope="col">Tipo</th>
+          <th scope="col">Atualizado em</th>
+          <th scope="col" class="money">Valor atual</th>
+          <th scope="col" class="center">Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in bens %}
+        <tr>
+          <td><strong>{{ b.descricao }}</strong></td>
+          <td>{{ b.tipo }}</td>
+          <td class="num">{{ b.atualizado_em.strftime('%d/%m/%Y') }}</td>
+          <td class="money positive font-weight-bold">{{ dinheiro(b.valor_atual) }}</td>
+          <td class="center">
+            <div class="inline-actions">
+              {{ abrir_dialog('dlg-edit-bem', 'Editar', url_for('investments.edit_bem', id=b.id), 'btn-secondary btn-sm', {
+                  'descricao': b.descricao, 'tipo': b.tipo, 'valor_atual': b.valor_atual|money_input
+                }) }}
+              {{ acao_confirmada(url_for('investments.delete_bem', id=b.id), 'Excluir', 'Excluir o bem "' ~ b.descricao ~ '"? Ele deixa de contar no patrimônio.') }}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    {{ vazio('Nenhum bem cadastrado', 'Cadastre imóvel e veículo para o patrimônio líquido considerar o que você tem, e não só o que deve.', None, 'Cadastrar bem', 'dlg-add-bem') }}
+  {% endif %}
+</section>
+
+{% macro campos_bem(prefixo) %}
+  <div class="form-group">
+    <label for="{{ prefixo }}-desc">Descrição</label>
+    <input type="text" id="{{ prefixo }}-desc" name="descricao" class="form-control" maxlength="80" placeholder="Ex: Apartamento, Jetta 2.0" required>
+  </div>
+  <div class="form-grid">
+    <div class="form-group">
+      <label for="{{ prefixo }}-tipo">Tipo</label>
+      <select id="{{ prefixo }}-tipo" name="tipo" class="form-control">
+        <option value="Imóvel">Imóvel</option>
+        <option value="Veículo">Veículo</option>
+        <option value="Outro">Outro</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="{{ prefixo }}-val">Valor de mercado (R$)</label>
+      <input type="text" id="{{ prefixo }}-val" name="valor_atual" class="form-control" inputmode="decimal" placeholder="0,00" required>
+    </div>
+  </div>
+{% endmacro %}
+
+{% call dialogo('dlg-add-bem', 'Cadastrar bem', url_for('investments.add_bem'), 'Salvar bem') %}
+  {{ campos_bem('bem') }}
+{% endcall %}
+
+{% call dialogo('dlg-edit-bem', 'Editar bem', '', 'Salvar alterações') %}
+  {{ campos_bem('edit-bem') }}
+{% endcall %}
+
 {% call dialogo('dlg-add-meta', 'Nova meta patrimonial', url_for('investments.add_meta'), 'Salvar meta') %}
   <div class="form-group">
     <label for="meta-obj">Objetivo</label>

@@ -1,6 +1,6 @@
 from __future__ import annotations
 from flask import Blueprint, request, redirect, url_for, session, flash
-from app.models import db, get_today_br, Investimento, MetaPatrimonial, Movimentacao
+from app.models import db, get_today_br, Bem, Investimento, MetaPatrimonial, Movimentacao
 from app.blueprints.auth import normal_user_required
 from app.services.input_parsing import (
     parse_conta_bancaria_id, parse_date_br, parse_decimal_br, parse_meta_id, parse_int
@@ -82,6 +82,46 @@ def delete_investimento(id: int):
     db.session.delete(inv)
     db.session.commit()
     return redirect(url_for("dashboard.dashboard", tab="tab-patrimonio"))
+
+TIPOS_BEM = ("Imóvel", "Veículo", "Outro")
+
+
+def _dados_bem() -> dict:
+    tipo = request.form.get("tipo")
+    return dict(
+        descricao=(request.form.get("descricao") or "").strip()[:80],
+        tipo=tipo if tipo in TIPOS_BEM else "Outro",
+        valor_atual=parse_decimal_br(request.form.get("valor_atual")),
+        atualizado_em=get_today_br(),
+    )
+
+
+@investments_bp.route("/bem/add", methods=["POST"])
+@normal_user_required
+def add_bem():
+    db.session.add(Bem(user_id=session["user_id"], **_dados_bem()))
+    db.session.commit()
+    return redirect(url_for("dashboard.dashboard", tab="tab-patrimonio"))
+
+
+@investments_bp.route("/bem/<int:id>/edit", methods=["POST"])
+@normal_user_required
+def edit_bem(id: int):
+    bem = Bem.query.filter_by(id=id, user_id=session["user_id"]).first_or_404()
+    for campo, valor in _dados_bem().items():
+        setattr(bem, campo, valor)
+    db.session.commit()
+    return redirect(url_for("dashboard.dashboard", tab="tab-patrimonio"))
+
+
+@investments_bp.route("/bem/<int:id>/delete", methods=["POST"])
+@normal_user_required
+def delete_bem(id: int):
+    bem = Bem.query.filter_by(id=id, user_id=session["user_id"]).first_or_404()
+    db.session.delete(bem)
+    db.session.commit()
+    return redirect(url_for("dashboard.dashboard", tab="tab-patrimonio"))
+
 
 @investments_bp.route("/meta/add", methods=["POST"])
 @normal_user_required

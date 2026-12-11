@@ -62,6 +62,7 @@
       <dl class="tool-result" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); margin-top: 0;">
         <div><dt>Saldo em contas</dt><dd>{{ dinheiro(patrimonio.saldo_contas) }}</dd></div>
         <div><dt>Investimentos</dt><dd>{{ dinheiro(patrimonio.investimentos) }}</dd></div>
+        <div><dt>Bens (imóveis e veículos)</dt><dd>{{ dinheiro(patrimonio.bens) }}</dd></div>
         <div><dt>A receber</dt><dd>{{ dinheiro(patrimonio.a_receber) }}</dd></div>
         {% if patrimonio.contas_negativas %}<div><dt>Contas no negativo</dt><dd class="negative">{{ dinheiro(-(patrimonio.contas_negativas|abs)) }}</dd></div>{% endif %}
         <div><dt>Dívidas a pagar</dt><dd class="negative">{{ dinheiro(-(patrimonio.dividas_a_pagar|abs)) }}</dd></div>

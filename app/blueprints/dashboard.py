@@ -5,7 +5,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from flask import Blueprint, render_template, request, session, abort
 from app.models import (
     ZERO, to_decimal, get_today_br, Categoria, CartaoCredito, Movimentacao,
-    ContaPagar, Investimento, DespesaCartao, MetaPatrimonial, Divida, OrcamentoMensal,
+    ContaPagar, Investimento, Bem, DespesaCartao, MetaPatrimonial, Divida, OrcamentoMensal,
     ContaBancaria, TransferenciaInterna, RegraCategoria
 )
 from app.services.financial_service import (
@@ -13,7 +13,7 @@ from app.services.financial_service import (
     calc_metas_progresso, calc_alertas, calc_projecao_fluxo_caixa
 )
 from app.services.alertas import alertas_vencimento_proximo, alertas_orcamento, alertas_saldo_negativo
-from app.services.patrimonio import calc_patrimonio, registrar_snapshot, historico as historico_patrimonio_usuario
+from app.services.patrimonio import calc_patrimonio, registrar_snapshot, reconstruir_historico, historico as historico_patrimonio_usuario
 from app.services.recorrencias import detectar_recorrencias
 from app.services.input_parsing import parse_int
 from app.blueprints.auth import normal_user_required
@@ -170,14 +170,17 @@ def dashboard():
     # Patrimônio líquido: contas + investimentos + a receber − dívidas − faturas pendentes.
     a_receber = sum([d.saldo_devedor for d in me_devem_dividas if not d.quitada], ZERO)
     faturas_pendentes = sum([to_decimal(d.valor) for d in todas_despesas_pendentes], ZERO)
+    bens = Bem.query.filter_by(user_id=uid).order_by(Bem.valor_atual.desc()).all()
     patrimonio = calc_patrimonio(
         saldos_contas=[c.saldo_atual for c in contas_bancarias] or [saldo_consolidado],
         investimentos=sum([to_decimal(i.valor_atual) for i in carteira_ativa], ZERO),
         a_receber=a_receber,
         dividas_a_pagar=total_devo_saldo,
         faturas_pendentes=faturas_pendentes,
+        bens=sum([to_decimal(b.valor_atual) for b in bens], ZERO),
     )
     registrar_snapshot(uid, hoje, patrimonio["liquido"])
+    reconstruir_historico(uid, hoje, patrimonio["liquido"])
     historico_patrimonio = historico_patrimonio_usuario(uid)
 
     recorrencias = detectar_recorrencias([(c.descricao, c.valor, c.data_vencimento) for c in todas_contas], ate=hoje)
@@ -189,6 +192,7 @@ def dashboard():
         movimentacoes=movimentacoes,
         itens_cronograma=itens_cronograma,
         carteira_ativa=carteira_ativa,
+        bens=bens,
         metas_progresso=metas_progresso,
         orcamentos_progresso=orcamentos_progresso,
         total_receitas=total_receitas,

@@ -127,6 +127,17 @@ class Investimento(db.Model):
     resgatado = db.Column(db.Boolean, nullable=False, default=False)
     conta_bancaria_id = db.Column(db.Integer, db.ForeignKey('conta_bancaria.id'), nullable=True)
 
+class Bem(db.Model):
+    """Bem de valor (imóvel, veículo): ativo do patrimônio pelo valor de mercado atual, sem rendimento nem conta."""
+    __tablename__ = "bem"
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    descricao = db.Column(db.String(80), nullable=False)
+    tipo = db.Column(db.String(20), nullable=False, default='Outro')
+    valor_atual = db.Column(db.Numeric(12, 2), nullable=False, default=ZERO)
+    atualizado_em = db.Column(db.Date, nullable=False, default=get_today_br)
+
+
 class CartaoCredito(db.Model):
     __tablename__ = "cartao_credito"
     id = db.Column(db.Integer, primary_key=True)
