@@ -1,0 +1,118 @@
+{# Convenções de exibição compartilhadas. Valores monetários passam sempre por dinheiro(). #}
+
+{# Valor em BRL com sinal de menos tipográfico (−R$ 1.234,56). Com sinal=True, positivos ganham "+". #}
+{% macro dinheiro(valor, sinal=False) -%}
+  {%- set texto = (valor|brl)|replace('- R$', '−R$') -%}
+  {%- if sinal and valor >= 0 -%}+{{ texto }}{%- else -%}{{ texto }}{%- endif -%}
+{%- endmacro %}
+
+{# Classe de cor para um valor: positivo ou negativo. #}
+{% macro cor_valor(valor) -%}
+  {%- if valor >= 0 %}positive{% else %}negative{% endif -%}
+{%- endmacro %}
+
+{# Situação de um lançamento: pago, vencido ou pendente. #}
+{% macro situacao(pago, vencimento, hoje) -%}
+  {%- if pago -%}
+    <span class="badge badge-paid">Pago</span>
+  {%- elif vencimento < hoje -%}
+    <span class="badge badge-overdue">Vencido</span>
+  {%- else -%}
+    <span class="badge badge-pending">Pendente</span>
+  {%- endif -%}
+{%- endmacro %}
+
+{# Texto de parcelas: recorrente, única, ou "n de t". #}
+{% macro parcelas(atual, total) -%}
+  {%- if total == 999 -%}
+    Recorrente (mensal)
+  {%- elif total and total > 1 -%}
+    {{ atual }} de {{ total }}
+  {%- else -%}
+    Única
+  {%- endif -%}
+{%- endmacro %}
+
+{# Barra de progresso com texto (não depende só de cor). #}
+{% macro progresso(pct, rotulo, nivel='', sufixo='utilizado') -%}
+  {%- set largura = [pct, 100]|min -%}
+  {%- set cor = nivel or ('danger' if pct >= 100 else ('warning' if pct >= 80 else 'success')) -%}
+  <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ [pct, 100]|min }}" aria-label="{{ rotulo }}">
+    <div class="progress-bar {{ cor }}" style="width: {{ largura }}%;"></div>
+  </div>
+  <div class="progress-caption"><span>{{ pct }}% {{ sufixo }}</span></div>
+{%- endmacro %}
+
+{# Estado vazio com próxima ação. #}
+{% macro vazio(titulo, texto, acao_url=None, acao_texto=None, acao_dialog=None) -%}
+  <div class="empty-state">
+    <strong>{{ titulo }}</strong>
+    <p>{{ texto }}</p>
+    {% if acao_dialog %}
+    <button type="button" class="btn btn-primary btn-sm" data-open-dialog="{{ acao_dialog }}">{{ acao_texto }}</button>
+    {% elif acao_url %}
+    <a href="{{ acao_url }}" class="btn btn-primary btn-sm">{{ acao_texto }}</a>
+    {% endif %}
+  </div>
+{%- endmacro %}
+
+{# Botão que abre um diálogo preenchido com os dados da linha (sem onclick com valores interpolados). #}
+{% macro abrir_dialog(dialog, texto, action=None, classe='btn-secondary btn-sm', fills={}, textos={}) -%}
+  <button type="button" class="btn {{ classe }}" data-open-dialog="{{ dialog }}"
+    {%- if action %} data-set-action="{{ action }}"{% endif %}
+    {%- for nome, valor in fills.items() %} data-fill-{{ nome }}="{{ valor if valor is not none else '' }}"{% endfor %}
+    {%- for id_, valor in textos.items() %} data-text-{{ id_ }}="{{ valor }}"{% endfor %}>{{ texto }}</button>
+{%- endmacro %}
+
+{# Formulário de ação com confirmação (diálogo único em base.html). #}
+{% macro acao_confirmada(action, texto, mensagem, classe='btn-danger btn-sm', extra=None) -%}
+  <form method="POST" action="{{ action }}" class="inline-form" data-confirm="{{ mensagem }}" data-confirm-label="{{ texto }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if extra %}{% for nome, valor in extra.items() %}<input type="hidden" name="{{ nome }}" value="{{ valor }}">{% endfor %}{% endif %}
+    <button type="submit" class="btn {{ classe }}">{{ texto }}</button>
+  </form>
+{%- endmacro %}
+
+{# Formulário de ação simples (sem confirmação). #}
+{% macro acao(action, texto, classe='btn-secondary btn-sm', extra=None) -%}
+  <form method="POST" action="{{ action }}" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if extra %}{% for nome, valor in extra.items() %}<input type="hidden" name="{{ nome }}" value="{{ valor }}">{% endfor %}{% endif %}
+    <button type="submit" class="btn {{ classe }}">{{ texto }}</button>
+  </form>
+{%- endmacro %}
+
+{# Diálogo padrão: título, corpo (caller) e rodapé com Cancelar + ação. #}
+{% macro dialogo(id_, titulo, action, rotulo_envio, method='POST') -%}
+  <dialog id="{{ id_ }}" class="app-dialog" aria-modal="true" aria-labelledby="{{ id_ }}-titulo">
+    <form method="{{ method }}" action="{{ action }}" class="dialog-form" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="dialog-header">
+        <h2 id="{{ id_ }}-titulo" class="dialog-title">{{ titulo }}</h2>
+        <button type="button" class="dialog-close" data-close-dialog aria-label="Fechar janela">&times;</button>
+      </div>
+      <div class="dialog-body">
+        {{ caller() }}
+      </div>
+      <div class="dialog-footer">
+        <button type="button" class="btn btn-secondary" data-close-dialog>Cancelar</button>
+        <button type="submit" class="btn btn-primary">{{ rotulo_envio }}</button>
+      </div>
+    </form>
+  </dialog>
+{%- endmacro %}
+
+{# Opções de categoria: usa a lista do banco ou o padrão informado. #}
+{% macro opcoes_categorias(lista, padrao) -%}
+  {%- if lista -%}
+    {%- for cat in lista %}<option value="{{ cat.nome }}">{{ cat.nome }}</option>{% endfor -%}
+  {%- else -%}
+    {%- for nome in padrao %}<option value="{{ nome }}">{{ nome }}</option>{% endfor -%}
+  {%- endif -%}
+{%- endmacro %}
+
+{# Opções de contas bancárias (campo opcional). #}
+{% macro opcoes_contas(contas, vazio_texto) -%}
+  <option value="">{{ vazio_texto }}</option>
+  {%- for cb in contas %}<option value="{{ cb.id }}">{{ cb.nome }} ({{ cb.tipo|capitalize }})</option>{% endfor -%}
+{%- endmacro %}

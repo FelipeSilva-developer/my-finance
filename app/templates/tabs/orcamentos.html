@@ -1,0 +1,65 @@
+{% from '_macros.html' import dinheiro, vazio, progresso, acao_confirmada %}
+
+<section class="panel" aria-labelledby="orc-titulo">
+  <div class="panel-header">
+    <div>
+      <h2 id="orc-titulo" class="panel-title">Orçamentos por categoria</h2>
+      <p class="panel-subtitle">Defina um limite mensal por categoria de despesa. O gasto exibido é o calculado pelo sistema para o mês selecionado no painel.</p>
+    </div>
+  </div>
+
+  <form method="POST" action="{{ url_for('features.add_orcamento') }}" class="form-grid" style="align-items: end; margin-bottom: var(--space-4);">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-group">
+      <label for="orc-cat">Categoria</label>
+      <select id="orc-cat" name="categoria" class="form-control" required>
+        {% for nome in orcamento_categorias %}
+        <option value="{{ nome }}">{{ nome }}</option>
+        {% else %}
+        <option value="" disabled selected>Cadastre categorias de despesa primeiro</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="orc-limite">Limite mensal (R$)</label>
+      <input type="text" id="orc-limite" name="limite" class="form-control" inputmode="decimal" placeholder="0,00" required>
+    </div>
+    <div class="form-group">
+      <button type="submit" class="btn btn-primary" {% if not orcamento_categorias %}disabled{% endif %}>Salvar orçamento</button>
+    </div>
+  </form>
+  <p class="muted" style="margin: 0;">Se a categoria já tiver orçamento, o limite é atualizado.</p>
+</section>
+
+<section class="panel" aria-labelledby="orc-acomp-titulo">
+  <div class="panel-header">
+    <div>
+      <h2 id="orc-acomp-titulo" class="panel-title">Acompanhamento do mês</h2>
+      <p class="panel-subtitle">Cada barra mostra o percentual do limite já utilizado. Acima de 80% o orçamento fica em alerta; acima de 100%, está estourado.</p>
+    </div>
+  </div>
+
+  {% if orcamentos_progresso %}
+  <div class="grid-2" style="margin-bottom: 0;">
+    {% for orc in orcamentos_progresso %}
+    <article class="subpanel" style="margin: 0;">
+      <div class="row" style="justify-content: space-between; margin-bottom: var(--space-2);">
+        <h3 style="margin: 0; font-size: 1rem;">{{ orc.categoria }}</h3>
+        <span class="money muted">{{ dinheiro(orc.gasto) }} de {{ dinheiro(orc.limite) }}</span>
+      </div>
+      {{ progresso(orc.pct, 'Uso do orçamento de ' ~ orc.categoria) }}
+      <p class="muted" style="margin: var(--space-2) 0;">
+        {% if orc.pct >= 100 %}Estourado em {{ dinheiro(orc.gasto - orc.limite) }}.
+        {% elif orc.pct >= 80 %}Em alerta: restam {{ dinheiro(orc.limite - orc.gasto) }}.
+        {% else %}Dentro do limite: restam {{ dinheiro(orc.limite - orc.gasto) }}.{% endif %}
+      </p>
+      <div>
+        {{ acao_confirmada(url_for('features.delete_orcamento', id=orc.id), 'Remover orçamento', 'Remover o orçamento de "' ~ orc.categoria ~ '"? O histórico de gastos não é apagado.', 'btn-outline-danger btn-sm') }}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+    {{ vazio('Nenhum orçamento definido', 'Escolha uma categoria acima e defina o limite mensal para acompanhar os gastos.') }}
+  {% endif %}
+</section>

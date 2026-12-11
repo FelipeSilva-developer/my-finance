@@ -1,84 +1,55 @@
 {% extends 'base.html' %}
+{% from '_macros.html' import dinheiro, dialogo, abrir_dialog, vazio, acao_confirmada, opcoes_contas %}
 
-{% block title %}Meus Cartões de Crédito: My Finance{% endblock %}
-
-{% block extra_head %}
-<link rel="stylesheet" href="../static/css/style.css">
-{% endblock %}
+{% block title %}Meus cartões de crédito: Contas em Dia{% endblock %}
 
 {% block content %}
-<div class="panel-header" style="margin-bottom: var(--space-5);">
+{% set contas = contas_bancarias|default([], true) %}
+
+<div class="page-head">
   <div>
-    <h1 style="margin-bottom: var(--space-1);">Gestão de Cartões de Crédito</h1>
-    <p style="color: var(--color-ink-muted); margin-bottom: 0;">Cadastre limites, dias de fechamento e vencimento de seus cartões.</p>
+    <h1>Cartões de crédito</h1>
+    <p>Limite, dia de fechamento, vencimento e conta usada para pagar a fatura.</p>
   </div>
-  <div>
-    <a href="{{ url_for('dashboard.dashboard', tab='tab-cartao') }}" class="btn btn-secondary">Voltar ao Painel</a>
+  <div class="inline-actions">
+    <a href="{{ url_for('dashboard.dashboard', tab='tab-cartao') }}" class="btn btn-secondary">Voltar ao painel</a>
+    <button type="button" class="btn btn-primary" data-open-dialog="dlg-add-cartao">Novo cartão</button>
   </div>
 </div>
 
-<div class="panel">
-  <div class="panel-header">
-    <h2 class="panel-title">Cadastrar Novo Cartão</h2>
-  </div>
-  <form method="POST" action="{{ url_for('cards.add_cartao') }}">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-    <div class="form-grid">
-      <div class="form-group">
-        <label for="c-nome" class="form-label">Nome do Cartão / Emissor</label>
-        <input type="text" id="c-nome" name="nome" class="form-control" placeholder="Ex: Nubank Mastercard, Itaú Visa" required>
-      </div>
-      <div class="form-group">
-        <label for="c-limite" class="form-label">Limite Total (R$)</label>
-        <input type="text" id="c-limite" name="limite" class="form-control" placeholder="0,00" required>
-      </div>
-      <div class="form-group">
-        <label for="c-fechamento" class="form-label">Dia do Fechamento</label>
-        <input type="number" id="c-fechamento" name="dia_fechamento" class="form-control" min="1" max="31" value="5" required>
-      </div>
-      <div class="form-group">
-        <label for="c-vencimento" class="form-label">Dia do Vencimento</label>
-        <input type="number" id="c-vencimento" name="dia_vencimento" class="form-control" min="1" max="31" value="10" required>
-      </div>
-    </div>
-
-    <div class="form-actions">
-      <button type="submit" class="btn btn-primary">Adicionar Cartão</button>
-    </div>
-  </form>
-</div>
-
-<div class="panel">
-  <div class="panel-header">
-    <h2 class="panel-title">Cartões Cadastrados</h2>
-  </div>
+<section class="panel" aria-labelledby="cartoes-lista-titulo">
+  <h2 id="cartoes-lista-titulo" class="panel-title" style="margin-bottom: var(--space-4);">Cartões cadastrados</h2>
 
   {% if cartoes %}
   <div class="table-responsive">
     <table class="data-table">
+      <caption class="visually-hidden">Cartões cadastrados</caption>
       <thead>
         <tr>
-          <th>Nome</th>
-          <th class="money">Limite Concedido</th>
-          <th class="center">Fechamento</th>
-          <th class="center">Vencimento</th>
-          <th class="center">Ações</th>
+          <th scope="col">Nome</th>
+          <th scope="col" class="money">Limite</th>
+          <th scope="col" class="center">Fechamento</th>
+          <th scope="col" class="center">Vencimento</th>
+          <th scope="col">Conta para pagamento da fatura</th>
+          <th scope="col" class="center">Ações</th>
         </tr>
       </thead>
       <tbody>
         {% for c in cartoes %}
+        {% set conta_pag = contas | selectattr('id', 'equalto', c.conta_pagamento_id) | list %}
         <tr>
           <td><strong>{{ c.nome }}</strong></td>
-          <td class="money">{{ c.limite|brl }}</td>
+          <td class="money">{{ dinheiro(c.limite) }}</td>
           <td class="center">Dia {{ c.dia_fechamento }}</td>
           <td class="center">Dia {{ c.dia_vencimento }}</td>
+          <td>{{ conta_pag[0].nome if conta_pag else 'Não definida' }}</td>
           <td class="center">
-            <div style="display: inline-flex; gap: var(--space-2);">
-              <form method="POST" action="{{ url_for('cards.delete_cartao', id=c.id) }}" onsubmit="return confirm('Deseja excluir este cartão e todos os seus lançamentos?');" style="display: inline;">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button type="submit" class="btn btn-danger btn-sm">Excluir</button>
-              </form>
+            <div class="inline-actions">
+              {{ abrir_dialog('dlg-edit-cartao', 'Editar', url_for('cards.edit_cartao', id=c.id), 'btn-secondary btn-sm', {
+                  'nome': c.nome, 'limite': c.limite|money_input, 'dia_fechamento': c.dia_fechamento,
+                  'dia_vencimento': c.dia_vencimento, 'conta_pagamento_id': c.conta_pagamento_id or ''
+                }) }}
+              {{ acao_confirmada(url_for('cards.delete_cartao', id=c.id), 'Excluir', 'Excluir o cartão "' ~ c.nome ~ '" e TODOS os seus lançamentos? Esta ação não pode ser desfeita.') }}
             </div>
           </td>
         </tr>
@@ -87,7 +58,65 @@
     </table>
   </div>
   {% else %}
-  <p style="color: var(--color-ink-muted); margin-bottom: 0;">Nenhum cartão cadastrado até o momento.</p>
+    {{ vazio('Nenhum cartão cadastrado', 'Cadastre um cartão para lançar compras e acompanhar a fatura.', None, 'Cadastrar cartão', 'dlg-add-cartao') }}
   {% endif %}
-</div>
+</section>
+
+{% call dialogo('dlg-add-cartao', 'Novo cartão de crédito', url_for('cards.add_cartao'), 'Adicionar cartão') %}
+  <div class="form-group">
+    <label for="c-nome">Nome do cartão ou emissor</label>
+    <input type="text" id="c-nome" name="nome" class="form-control" placeholder="Ex: Nubank Mastercard, Itaú Visa" required>
+  </div>
+  <div class="form-grid">
+    <div class="form-group">
+      <label for="c-limite">Limite total (R$)</label>
+      <input type="text" id="c-limite" name="limite" class="form-control" inputmode="decimal" placeholder="0,00" required>
+    </div>
+    <div class="form-group">
+      <label for="c-conta-pag">Conta para pagamento da fatura</label>
+      <select id="c-conta-pag" name="conta_pagamento_id" class="form-control">
+        {{ opcoes_contas(contas, 'Não definida (opcional)') }}
+      </select>
+    </div>
+  </div>
+  <div class="form-grid">
+    <div class="form-group">
+      <label for="c-fechamento">Dia do fechamento</label>
+      <input type="number" id="c-fechamento" name="dia_fechamento" class="form-control" min="1" max="31" value="5" required>
+    </div>
+    <div class="form-group">
+      <label for="c-vencimento">Dia do vencimento</label>
+      <input type="number" id="c-vencimento" name="dia_vencimento" class="form-control" min="1" max="31" value="10" required>
+    </div>
+  </div>
+{% endcall %}
+
+{% call dialogo('dlg-edit-cartao', 'Editar cartão', '', 'Salvar alterações') %}
+  <div class="form-group">
+    <label for="edit-c-nome">Nome do cartão ou emissor</label>
+    <input type="text" id="edit-c-nome" name="nome" class="form-control" required>
+  </div>
+  <div class="form-grid">
+    <div class="form-group">
+      <label for="edit-c-limite">Limite total (R$)</label>
+      <input type="text" id="edit-c-limite" name="limite" class="form-control" inputmode="decimal" required>
+    </div>
+    <div class="form-group">
+      <label for="edit-c-conta-pag">Conta para pagamento da fatura</label>
+      <select id="edit-c-conta-pag" name="conta_pagamento_id" class="form-control">
+        {{ opcoes_contas(contas, 'Não definida (opcional)') }}
+      </select>
+    </div>
+  </div>
+  <div class="form-grid">
+    <div class="form-group">
+      <label for="edit-c-fechamento">Dia do fechamento</label>
+      <input type="number" id="edit-c-fechamento" name="dia_fechamento" class="form-control" min="1" max="31" required>
+    </div>
+    <div class="form-group">
+      <label for="edit-c-vencimento">Dia do vencimento</label>
+      <input type="number" id="edit-c-vencimento" name="dia_vencimento" class="form-control" min="1" max="31" required>
+    </div>
+  </div>
+{% endcall %}
 {% endblock %}

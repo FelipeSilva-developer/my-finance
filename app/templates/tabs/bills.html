@@ -1,83 +1,64 @@
-<link rel="stylesheet" href="../../static/css/style.css">
+{% from '_macros.html' import dinheiro, dialogo, abrir_dialog, vazio, opcoes_categorias, opcoes_contas, acao_confirmada, situacao, parcelas %}
 
-<div class="panel">
+{% set contas_pagar = itens_cronograma | rejectattr('is_fatura') | list %}
+
+<section class="panel" aria-labelledby="contas-titulo">
   <div class="panel-header">
     <div>
-      <h2 class="panel-title">Contas e Despesas Fixas</h2>
-      <p class="panel-subtitle">Gerenciamento de boletos, assinaturas recorrentes e compromissos parcelados.</p>
+      <h2 id="contas-titulo" class="panel-title">Contas a pagar</h2>
+      <p class="panel-subtitle">Boletos, assinaturas e compromissos parcelados do período.</p>
     </div>
-    <div>
-      <button type="button" class="btn btn-primary" onclick="document.getElementById('modal-add-conta').style.display='flex'">
-        Nova Conta a Pagar
-      </button>
-    </div>
+    <button type="button" class="btn btn-primary btn-sm" data-open-dialog="dlg-add-conta">Nova conta a pagar</button>
   </div>
 
-  {% if contas %}
+  {% if contas_pagar %}
   <div class="table-responsive">
     <table class="data-table">
+      <caption class="visually-hidden">Contas a pagar do período</caption>
       <thead>
         <tr>
-          <th>Vencimento</th>
-          <th>Descrição</th>
-          <th>Conta / Débito</th>
-          <th>Categoria</th>
-          <th class="center">Parcela</th>
-          <th class="money">Valor</th>
-          <th class="center">Status</th>
-          <th class="center">Ações</th>
+          <th scope="col">Vencimento</th>
+          <th scope="col">Descrição</th>
+          <th scope="col">Conta</th>
+          <th scope="col">Categoria</th>
+          <th scope="col" class="center">Parcela</th>
+          <th scope="col" class="money">Valor</th>
+          <th scope="col" class="center">Situação</th>
+          <th scope="col" class="center">Ações</th>
         </tr>
       </thead>
       <tbody>
-        {% for c in contas %}
+        {% for c in contas_pagar %}
         <tr>
-          <td>{{ c.data_vencimento.strftime('%d/%m/%Y') }}</td>
+          <td class="num">{{ c.data_vencimento.strftime('%d/%m/%Y') }}</td>
           <td><strong>{{ c.descricao }}</strong></td>
           <td>
             {% if c.conta %}
-            <span class="badge" style="background-color: var(--color-paper-subtle); color: var(--color-ink); border-left: 2px solid {{ c.conta.cor }};">
-              {{ c.conta.nome }}
-            </span>
+            <span class="badge" style="border-left: 3px solid {{ c.conta.cor }};">{{ c.conta.nome }}</span>
             {% else %}
-            <span style="color: var(--color-ink-muted);">-</span>
+            <span class="muted">Sem conta</span>
             {% endif %}
           </td>
           <td>{{ c.categoria }}</td>
+          <td class="center">{{ parcelas(c.parcela_atual, c.total_parcelas) }}</td>
+          <td class="money">{{ dinheiro(c.valor) }}</td>
+          <td class="center">{{ situacao(c.pago, c.data_vencimento, hoje) }}</td>
           <td class="center">
-            {% if c.total_parcelas > 1 %}
-              {{ c.parcela_atual }} de {{ c.total_parcelas }}
-            {% else %}
-              Única
-            {% endif %}
-          </td>
-          <td class="money">{{ c.valor|brl }}</td>
-          <td class="center">
-            {% if c.pago %}
-              <span class="badge badge-paid">Pago</span>
-            {% elif c.data_vencimento < hoje %}
-              <span class="badge badge-overdue">Vencido</span>
-            {% else %}
-              <span class="badge badge-pending">Pendente</span>
-            {% endif %}
-          </td>
-          <td class="center">
-            <div style="display: inline-flex; gap: var(--space-2);">
-              <form method="POST" action="{{ url_for('bills.toggle_conta', conta_id=c.id) }}" style="display: inline;">
+            <div class="inline-actions">
+              <form method="POST" action="{{ url_for('bills.toggle_conta', conta_id=c.id) }}" class="inline-form">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button type="submit" class="btn btn-sm {% if c.pago %}btn-secondary{% else %}btn-primary{% endif %}" style="white-space: nowrap;">
-                  {{ 'Reabrir' if c.pago else 'Liquidar' }}
-                </button>
+                <button type="submit" class="btn btn-sm {% if c.pago %}btn-secondary{% else %}btn-primary{% endif %}">{{ 'Reabrir' if c.pago else 'Liquidar' }}</button>
               </form>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="openEditConta('{{ c.id }}', '{{ c.descricao }}', '{{ c.categoria }}', '{{ c.valor|money_input }}', '{{ c.data_vencimento }}', '{{ c.conta_bancaria_id or '' }}')">
-                Editar
-              </button>
-              <form method="POST" action="{{ url_for('bills.delete_conta', conta_id=c.id) }}" onsubmit="return confirm('Deseja excluir esta conta?');" style="display: inline;">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                {% if c.grupo_recorrencia_id %}
-                <input type="hidden" name="deletar_tudo" value="nao">
-                {% endif %}
-                <button type="submit" class="btn btn-danger btn-sm">Excluir</button>
-              </form>
+              {{ abrir_dialog('dlg-edit-conta', 'Editar', url_for('bills.edit_conta', id=c.id), 'btn-secondary btn-sm', {
+                  'descricao': c.descricao, 'valor': c.valor|money_input, 'data_vencimento': c.data_vencimento,
+                  'categoria': c.categoria, 'conta_bancaria_id': c.conta_bancaria_id or ''
+                }) }}
+              {% if c.grupo_recorrencia_id %}
+                {{ acao_confirmada(url_for('bills.delete_conta', conta_id=c.id), 'Excluir', 'Excluir somente esta parcela de "' ~ c.descricao ~ '"?', 'btn-danger btn-sm', {'deletar_tudo': 'nao'}) }}
+                {{ acao_confirmada(url_for('bills.delete_conta', conta_id=c.id), 'Excluir série', 'Excluir TODAS as parcelas e repetições de "' ~ c.descricao ~ '"? Esta ação não pode ser desfeita.', 'btn-outline-danger btn-sm', {'deletar_tudo': 'sim'}) }}
+              {% else %}
+                {{ acao_confirmada(url_for('bills.delete_conta', conta_id=c.id), 'Excluir', 'Excluir a conta "' ~ c.descricao ~ '"? Esta ação não pode ser desfeita.') }}
+              {% endif %}
             </div>
           </td>
         </tr>
@@ -86,173 +67,124 @@
     </table>
   </div>
   {% else %}
-  <p style="color: var(--color-ink-muted); margin-bottom: 0;">Nenhuma conta a pagar cadastrada para este período.</p>
+    {{ vazio('Nenhuma conta a pagar neste período', 'Cadastre boletos, assinaturas ou parcelas. Elas entram no fluxo de caixa e nos alertas de vencimento.', None, 'Cadastrar conta a pagar', 'dlg-add-conta') }}
   {% endif %}
-</div>
+</section>
 
-<!-- Modal Adicionar Conta -->
-<div id="modal-add-conta" class="modal-backdrop" style="display: none;">
-  <div class="modal-dialog">
-    <div class="modal-header">
-      <h3 class="panel-title">Cadastrar Conta a Pagar</h3>
-      <button type="button" class="btn-close" onclick="document.getElementById('modal-add-conta').style.display='none'" aria-label="Fechar">&times;</button>
+{% if recorrencias %}
+<section class="panel" aria-labelledby="recorrencias-titulo">
+  <div class="panel-header">
+    <div>
+      <h2 id="recorrencias-titulo" class="panel-title">Recorrências detectadas</h2>
+      <p class="panel-subtitle">Despesas que se repetem todo mês com o mesmo nome e valor. Use o cadastro de assinatura para lançar uma recorrência.</p>
     </div>
-    <form method="POST" action="{{ url_for('bills.add_conta') }}">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-      <div class="form-group">
-        <label for="conta-desc" class="form-label">Descrição</label>
-        <input type="text" id="conta-desc" name="descricao" class="form-control" placeholder="Ex: Aluguel, Internet, Condomínio" required>
-      </div>
-
-      <div class="form-group">
-        <label for="conta-resp" class="form-label">Responsável (opcional)</label>
-        <input type="text" id="conta-resp" name="responsavel" class="form-control" placeholder="Ex: Felipe, Casa">
-      </div>
-
-      <div class="form-grid">
-        <div class="form-group">
-          <label for="conta-val" class="form-label">Valor Total (R$)</label>
-          <input type="text" id="conta-val" name="valor" class="form-control" placeholder="0,00" required>
-        </div>
-        <div class="form-group">
-          <label for="conta-venc" class="form-label">Data de Vencimento</label>
-          <input type="date" id="conta-venc" name="data_vencimento" class="form-control" value="{{ hoje }}" required>
-        </div>
-      </div>
-
-      <div class="form-grid">
-        <div class="form-group">
-          <label for="conta-cat" class="form-label">Categoria</label>
-          <select id="conta-cat" name="categoria" class="form-control">
-            {% if categorias_despesa %}
-              {% for cat in categorias_despesa %}
-              <option value="{{ cat.nome }}">{{ cat.nome }}</option>
-              {% endfor %}
-            {% else %}
-              <option value="Moradia">Moradia</option>
-              <option value="Alimentação">Alimentação</option>
-              <option value="Transporte">Transporte</option>
-              <option value="Saúde">Saúde</option>
-              <option value="Lazer">Lazer</option>
-              <option value="Outros">Outros</option>
-            {% endif %}
-          </select>
-        </div>
-        <div class="form-group">
-          <label for="conta-tipo" class="form-label">Tipo de Lançamento</label>
-          <select id="conta-tipo" name="tipo_lancamento" class="form-control" onchange="toggleParcelasConta(this.value)">
-            <option value="unico">Lançamento Único</option>
-            <option value="parcelado">Parcelado</option>
-            <option value="assinatura">Assinatura Mensal (Recorrente)</option>
-          </select>
-        </div>
-      </div>
-
-      <div id="conta-parcelas-wrap" class="form-grid" style="display: none;">
-        <div class="form-group">
-          <label for="conta-tot-parc" class="form-label">Total de Parcelas</label>
-          <input type="number" id="conta-tot-parc" name="total_parcelas" class="form-control" min="2" max="120" value="2">
-        </div>
-        <div class="form-group">
-          <label for="conta-ini-parc" class="form-label">Parcela Inicial</label>
-          <input type="number" id="conta-ini-parc" name="parcela_inicial" class="form-control" min="1" max="120" value="1">
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label for="conta-debito" class="form-label">Conta de Débito / Pagamento</label>
-        <select id="conta-debito" name="conta_bancaria_id" class="form-control">
-          <option value="">Não vincular a uma conta específica</option>
-          {% for cb in contas_bancarias %}
-          <option value="{{ cb.id }}">{{ cb.nome }} ({{ cb.tipo | capitalize }})</option>
-          {% endfor %}
-        </select>
-      </div>
-
-      <div class="form-actions">
-        <button type="button" class="btn btn-secondary" onclick="document.getElementById('modal-add-conta').style.display='none'">Cancelar</button>
-        <button type="submit" class="btn btn-primary">Salvar Conta</button>
-      </div>
-    </form>
   </div>
-</div>
+  <div class="table-responsive">
+    <table class="data-table">
+      <caption class="visually-hidden">Despesas recorrentes detectadas</caption>
+      <thead>
+        <tr>
+          <th scope="col">Descrição</th>
+          <th scope="col" class="money">Valor mensal</th>
+          <th scope="col" class="center">Meses seguidos</th>
+          <th scope="col">Último lançamento</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in recorrencias %}
+        <tr>
+          <td><strong>{{ r.descricao }}</strong></td>
+          <td class="money">{{ dinheiro(r.valor) }}</td>
+          <td class="center">{{ r.meses }}</td>
+          <td class="num">{{ r.ultimo.strftime('%d/%m/%Y') }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
 
-<!-- Modal Editar Conta -->
-<div id="modal-edit-conta" class="modal-backdrop" style="display: none;">
-  <div class="modal-dialog">
-    <div class="modal-header">
-      <h3 class="panel-title">Editar Conta a Pagar</h3>
-      <button type="button" class="btn-close" onclick="document.getElementById('modal-edit-conta').style.display='none'" aria-label="Fechar">&times;</button>
+{% call dialogo('dlg-add-conta', 'Nova conta a pagar', url_for('bills.add_conta'), 'Salvar conta') %}
+  <div class="form-group">
+    <label for="conta-desc">Descrição</label>
+    <input type="text" id="conta-desc" name="descricao" class="form-control" placeholder="Ex: Aluguel, internet, condomínio" required>
+  </div>
+  <div class="form-grid">
+    <div class="form-group">
+      <label for="conta-val">Valor (R$)</label>
+      <input type="text" id="conta-val" name="valor" class="form-control" inputmode="decimal" placeholder="0,00" required>
     </div>
-    <form id="form-edit-conta" method="POST" action="">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-      <div class="form-group">
-        <label for="edit-conta-desc" class="form-label">Descrição</label>
-        <input type="text" id="edit-conta-desc" name="descricao" class="form-control" required>
-      </div>
-
-      <div class="form-grid">
-        <div class="form-group">
-          <label for="edit-conta-val" class="form-label">Valor (R$)</label>
-          <input type="text" id="edit-conta-val" name="valor" class="form-control" required>
-        </div>
-        <div class="form-group">
-          <label for="edit-conta-venc" class="form-label">Data de Vencimento</label>
-          <input type="date" id="edit-conta-venc" name="data_vencimento" class="form-control" required>
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label for="edit-conta-cat" class="form-label">Categoria</label>
-        <select id="edit-conta-cat" name="categoria" class="form-control">
-          {% if categorias_despesa %}
-            {% for cat in categorias_despesa %}
-            <option value="{{ cat.nome }}">{{ cat.nome }}</option>
-            {% endfor %}
-          {% else %}
-            <option value="Moradia">Moradia</option>
-            <option value="Alimentação">Alimentação</option>
-            <option value="Transporte">Transporte</option>
-            <option value="Saúde">Saúde</option>
-            <option value="Lazer">Lazer</option>
-            <option value="Outros">Outros</option>
-          {% endif %}
-        </select>
-      </div>
-
-      <div class="form-group">
-        <label for="edit-conta-debito" class="form-label">Conta de Débito / Pagamento</label>
-        <select id="edit-conta-debito" name="conta_bancaria_id" class="form-control">
-          <option value="">Não vinculada</option>
-          {% for cb in contas_bancarias %}
-          <option value="{{ cb.id }}">{{ cb.nome }} ({{ cb.tipo | capitalize }})</option>
-          {% endfor %}
-        </select>
-      </div>
-
-      <div class="form-actions">
-        <button type="button" class="btn btn-secondary" onclick="document.getElementById('modal-edit-conta').style.display='none'">Cancelar</button>
-        <button type="submit" class="btn btn-primary">Salvar Alterações</button>
-      </div>
-    </form>
+    <div class="form-group">
+      <label for="conta-venc">Vencimento</label>
+      <input type="date" id="conta-venc" name="data_vencimento" class="form-control" value="{{ hoje }}" required>
+    </div>
   </div>
-</div>
+  <div class="form-grid">
+    <div class="form-group">
+      <label for="conta-cat">Categoria</label>
+      <select id="conta-cat" name="categoria" class="form-control">
+        {{ opcoes_categorias(categorias_despesa, ['Moradia', 'Alimentação', 'Transporte', 'Saúde', 'Lazer', 'Outros']) }}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="conta-tipo">Tipo de lançamento</label>
+      <select id="conta-tipo" name="tipo_lancamento" class="form-control" data-show-target="conta-parcelas-wrap" data-show-when="parcelado">
+        <option value="unico">Lançamento único</option>
+        <option value="parcelado">Parcelado</option>
+        <option value="assinatura">Assinatura mensal (recorrente)</option>
+      </select>
+    </div>
+  </div>
+  <div id="conta-parcelas-wrap" class="form-grid" hidden>
+    <div class="form-group">
+      <label for="conta-tot-parc">Total de parcelas</label>
+      <input type="number" id="conta-tot-parc" name="total_parcelas" class="form-control" min="2" max="60" value="2">
+    </div>
+    <div class="form-group">
+      <label for="conta-ini-parc">Parcela inicial</label>
+      <input type="number" id="conta-ini-parc" name="parcela_inicial" class="form-control" min="1" max="60" value="1">
+    </div>
+  </div>
+  <div class="form-group">
+    <label for="conta-debito">Conta de débito</label>
+    <select id="conta-debito" name="conta_bancaria_id" class="form-control">
+      {{ opcoes_contas(contas_bancarias, 'Não vincular a uma conta') }}
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="conta-resp">Responsável (opcional)</label>
+    <input type="text" id="conta-resp" name="responsavel" class="form-control" placeholder="Ex: Felipe, casa">
+  </div>
+{% endcall %}
 
-<script>
-function toggleParcelasConta(tipo) {
-  document.getElementById('conta-parcelas-wrap').style.display = (tipo === 'parcelado') ? 'grid' : 'none';
-}
-
-function openEditConta(id, desc, cat, val, vencStr, contaId) {
-  const form = document.getElementById('form-edit-conta');
-  form.action = '/conta/' + id + '/edit';
-  document.getElementById('edit-conta-desc').value = desc;
-  document.getElementById('edit-conta-val').value = val;
-  document.getElementById('edit-conta-cat').value = cat;
-  document.getElementById('edit-conta-venc').value = vencStr;
-  document.getElementById('edit-conta-debito').value = contaId || '';
-  document.getElementById('modal-edit-conta').style.display = 'flex';
-}
-</script>
+{% call dialogo('dlg-edit-conta', 'Editar conta a pagar', '', 'Salvar alterações') %}
+  <div class="form-group">
+    <label for="edit-conta-desc">Descrição</label>
+    <input type="text" id="edit-conta-desc" name="descricao" class="form-control" required>
+  </div>
+  <div class="form-grid">
+    <div class="form-group">
+      <label for="edit-conta-val">Valor (R$)</label>
+      <input type="text" id="edit-conta-val" name="valor" class="form-control" inputmode="decimal" required>
+    </div>
+    <div class="form-group">
+      <label for="edit-conta-venc">Vencimento</label>
+      <input type="date" id="edit-conta-venc" name="data_vencimento" class="form-control" required>
+    </div>
+  </div>
+  <div class="form-grid">
+    <div class="form-group">
+      <label for="edit-conta-cat">Categoria</label>
+      <select id="edit-conta-cat" name="categoria" class="form-control">
+        {{ opcoes_categorias(categorias_despesa, ['Moradia', 'Alimentação', 'Transporte', 'Saúde', 'Lazer', 'Outros']) }}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="edit-conta-debito">Conta de débito</label>
+      <select id="edit-conta-debito" name="conta_bancaria_id" class="form-control">
+        {{ opcoes_contas(contas_bancarias, 'Não vinculada') }}
+      </select>
+    </div>
+  </div>
+{% endcall %}

@@ -3,64 +3,53 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="My Finance: Plataforma de gestão financeira pessoal com fluxo de caixa, cartões, metas e acordos de dívidas.">
-  <title>{% block title %}My Finance{% endblock %}</title>
+  <meta name="description" content="Contas em Dia: gestão financeira pessoal com fluxo de caixa, cartões, metas e acordos de dívidas.">
+  <title>{% block title %}Contas em Dia{% endblock %}</title>
   <script>
-    (function() {
-      var savedTheme = localStorage.getItem('theme');
-      if (savedTheme === 'light') {
-        document.documentElement.setAttribute('data-theme', 'light');
-      }
+    (function () {
+      try {
+        if (localStorage.getItem('theme') === 'light') {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      } catch (e) { /* armazenamento indisponível: usa o tema escuro */ }
     })();
   </script>
-  <link rel="stylesheet" href="../static/css/style.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
   {% block extra_head %}{% endblock %}
 </head>
 <body>
+  <div class="backdrop" aria-hidden="true">
+    <div class="backdrop-aurora"></div>
+    <div class="backdrop-grid"></div>
+  </div>
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+
   <div class="app-container">
     {% if session.get('user_id') %}
-    <header class="app-header">
+    <header class="app-header no-print">
       <div class="nav-inner">
         <a href="{{ url_for('dashboard.dashboard') }}" class="brand-link">
           <span class="brand-badge" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" focusable="false">
+              <path d="M12 2.5 13.8 9.2 20.5 11 13.8 12.8 12 19.5 10.2 12.8 3.5 11 10.2 9.2Z"/>
+              <path d="M19 2.5 19.6 4.4 21.5 5 19.6 5.6 19 7.5 18.4 5.6 16.5 5 18.4 4.4Z"/>
             </svg>
           </span>
-          <span>My Finance</span>
+          <span>Contas em Dia</span>
         </a>
 
         <nav class="nav-links" aria-label="Navegação principal">
-          <a href="{{ url_for('dashboard.dashboard') }}" class="nav-item {% if request.endpoint == 'dashboard.dashboard' %}active{% endif %}">Painel</a>
+          <a href="{{ url_for('dashboard.dashboard') }}" class="nav-item" {% if request.endpoint == 'dashboard.dashboard' %}aria-current="page"{% endif %}>Painel</a>
+          <a href="{{ url_for('features.ferramentas') }}" class="nav-item" {% if request.endpoint == 'features.ferramentas' %}aria-current="page"{% endif %}>Ferramentas</a>
           {% if session.get('is_admin') %}
-          <a href="{{ url_for('admin.configuracoes') }}" class="nav-item {% if request.endpoint == 'admin.configuracoes' %}active{% endif %}">Configurações</a>
+          <a href="{{ url_for('admin.configuracoes') }}" class="nav-item" {% if request.endpoint == 'admin.configuracoes' %}aria-current="page"{% endif %}>Administração</a>
           {% endif %}
-          <a href="{{ url_for('auth.perfil') }}" class="nav-item {% if request.endpoint == 'auth.perfil' %}active{% endif %}">Perfil</a>
-          <a href="{{ url_for('dashboard.ajuda') }}" class="nav-item {% if request.endpoint == 'dashboard.ajuda' %}active{% endif %}">Ajuda</a>
+          <a href="{{ url_for('auth.perfil') }}" class="nav-item" {% if request.endpoint == 'auth.perfil' %}aria-current="page"{% endif %}>Perfil</a>
+          <a href="{{ url_for('dashboard.ajuda') }}" class="nav-item" {% if request.endpoint == 'dashboard.ajuda' %}aria-current="page"{% endif %}>Ajuda</a>
         </nav>
 
         <div class="user-controls">
-          <button id="theme-toggle-header" class="btn btn-secondary btn-sm theme-toggle-btn" type="button" aria-label="Alternar modo de tema">
-            <span class="theme-icon-sun" aria-hidden="true">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="5"></circle>
-                <line x1="12" y1="1" x2="12" y2="3"></line>
-                <line x1="12" y1="21" x2="12" y2="23"></line>
-                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
-                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
-                <line x1="1" y1="12" x2="3" y2="12"></line>
-                <line x1="21" y1="12" x2="23" y2="12"></line>
-                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
-                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
-              </svg>
-            </span>
-            <span class="theme-icon-moon" aria-hidden="true" style="display: none;">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-              </svg>
-            </span>
-            <span class="theme-text">Modo Claro</span>
-          </button>
+          <button id="theme-toggle" class="btn btn-secondary btn-sm theme-toggle-btn" type="button">Modo claro</button>
           <span class="user-name-tag">{{ session.get('username', 'Usuário') }}</span>
           <a href="{{ url_for('auth.logout') }}" class="btn btn-secondary btn-sm">Sair</a>
         </div>
@@ -68,12 +57,12 @@
     </header>
     {% endif %}
 
-    <main class="main-content">
+    <main id="conteudo" class="main-content" tabindex="-1">
       {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
         <div class="flash-container">
           {% for category, message in messages %}
-          <div class="flash-alert flash-{{ category }}" role="alert">
+          <div class="flash-alert flash-{{ category }}" {% if category in ['danger', 'warning', 'error'] %}role="alert"{% else %}role="status"{% endif %}>
             <span>{{ message }}</span>
           </div>
           {% endfor %}
@@ -84,80 +73,37 @@
       {% block content %}{% endblock %}
     </main>
 
-    <footer class="app-footer">
+    <footer class="app-footer no-print">
       <div class="footer-inner">
-        <span>My Finance: Gestão Financeira Pessoal</span>
-        <span>Controle patrimonial e previsibilidade de caixa</span>
+        <span>Contas em Dia: gestão financeira pessoal</span>
+        {% if session.get('user_id') %}
+        <a href="{{ url_for('features.releases') }}" class="footer-version">Novidades · v{{ app_version }}</a>
+        {% else %}
+        <span class="footer-version">v{{ app_version }}</span>
+        {% endif %}
       </div>
     </footer>
   </div>
 
-  <!-- Botão Flutuante de Alternância de Tema -->
-  <button id="theme-toggle-floating" class="btn btn-secondary theme-toggle-floating" type="button" aria-label="Alternar tema de cores" title="Alternar Modo Escuro / Claro">
-    <span class="theme-icon-sun" aria-hidden="true">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="12" r="5"></circle>
-        <line x1="12" y1="1" x2="12" y2="3"></line>
-        <line x1="12" y1="21" x2="12" y2="23"></line>
-        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
-        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
-        <line x1="1" y1="12" x2="3" y2="12"></line>
-        <line x1="21" y1="12" x2="23" y2="12"></line>
-        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
-        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
-      </svg>
-    </span>
-    <span class="theme-icon-moon" aria-hidden="true" style="display: none;">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-      </svg>
-    </span>
-  </button>
+  {% if session.get('user_id') %}
+  <dialog id="dlg-confirmacao" class="app-dialog" aria-modal="true" aria-labelledby="dlg-confirmacao-titulo">
+    <div class="dialog-form">
+      <div class="dialog-header">
+        <h2 id="dlg-confirmacao-titulo" class="dialog-title">Confirmar ação</h2>
+        <button type="button" class="dialog-close" data-close-dialog aria-label="Fechar janela">&times;</button>
+      </div>
+      <div class="dialog-body">
+        <p id="dlg-confirmacao-texto"></p>
+      </div>
+      <div class="dialog-footer">
+        <button type="button" class="btn btn-secondary" data-close-dialog>Cancelar</button>
+        <button type="button" id="dlg-confirmacao-ok" class="btn btn-danger">Confirmar</button>
+      </div>
+    </div>
+  </dialog>
+  {% endif %}
 
-  <script>
-    (function() {
-      var root = document.documentElement;
-      var headerBtn = document.getElementById('theme-toggle-header');
-      var floatBtn = document.getElementById('theme-toggle-floating');
-
-      function syncThemeUI(isLight) {
-        var sunIcons = document.querySelectorAll('.theme-icon-sun');
-        var moonIcons = document.querySelectorAll('.theme-icon-moon');
-        var themeTexts = document.querySelectorAll('.theme-text');
-
-        sunIcons.forEach(function(el) { el.style.display = isLight ? 'none' : 'inline-flex'; });
-        moonIcons.forEach(function(el) { el.style.display = isLight ? 'inline-flex' : 'none'; });
-        themeTexts.forEach(function(el) { el.textContent = isLight ? 'Modo Escuro' : 'Modo Claro'; });
-      }
-
-      function toggleTheme() {
-        var isCurrentLight = root.getAttribute('data-theme') === 'light';
-        if (isCurrentLight) {
-          root.removeAttribute('data-theme');
-          document.body && document.body.classList.remove('light-mode');
-          localStorage.setItem('theme', 'dark');
-          syncThemeUI(false);
-        } else {
-          root.setAttribute('data-theme', 'light');
-          document.body && document.body.classList.add('light-mode');
-          localStorage.setItem('theme', 'light');
-          syncThemeUI(true);
-        }
-      }
-
-      var saved = localStorage.getItem('theme');
-      if (saved === 'light') {
-        root.setAttribute('data-theme', 'light');
-        document.body && document.body.classList.add('light-mode');
-        syncThemeUI(true);
-      } else {
-        syncThemeUI(false);
-      }
-
-      if (headerBtn) headerBtn.addEventListener('click', toggleTheme);
-      if (floatBtn) floatBtn.addEventListener('click', toggleTheme);
-    })();
-  </script>
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
   {% block extra_scripts %}{% endblock %}
 </body>
 </html>

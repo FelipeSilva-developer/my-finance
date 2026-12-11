@@ -1,4 +1,4 @@
-# Diretrizes de Design: My Finance (Tema Slate Fintech / Operate)
+# Diretrizes de Design: Contas em Dia (Tema Slate Fintech / Operate)
 
 ## 1. Princípios de Direção de Arte
 - **Superfície**: Modo *Operate*. Painéis escuros de alta legibilidade, contraste estruturado e foco em dados financeiros.

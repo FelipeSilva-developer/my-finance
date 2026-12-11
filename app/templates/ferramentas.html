@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import dinheiro %}
+
+{% block title %}Ferramentas: Contas em Dia{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Ferramentas</h1>
+    <p>Calculadoras rápidas. Os resultados não são salvos.</p>
+  </div>
+</div>
+
+{% if erro %}
+<div class="flash-alert flash-danger" role="alert"><span>{{ erro }}</span></div>
+{% endif %}
+
+<div class="grid-cards">
+  <section class="card" aria-labelledby="calc-juros">
+    <h2 id="calc-juros" class="panel-title">Juros compostos</h2>
+    <p class="muted">Montante e juros de um capital aplicado a uma taxa mensal.</p>
+    <form method="GET" action="{{ url_for('features.ferramentas') }}" class="stack">
+      <input type="hidden" name="calc" value="juros">
+      <div class="form-group">
+        <label for="juros-principal">Capital inicial (R$)</label>
+        <input type="text" id="juros-principal" name="principal" class="form-control" inputmode="decimal" value="{{ args.get('principal', '1000') if calc == 'juros' else '1000' }}" required>
+      </div>
+      <div class="form-group">
+        <label for="juros-taxa">Taxa mensal (%)</label>
+        <input type="text" id="juros-taxa" name="taxa" class="form-control" inputmode="decimal" value="{{ args.get('taxa', '1') if calc == 'juros' else '1' }}" required>
+      </div>
+      <div class="form-group">
+        <label for="juros-meses">Meses</label>
+        <input type="number" id="juros-meses" name="meses" class="form-control" min="1" max="600" value="{{ args.get('meses', '12') if calc == 'juros' else '12' }}" required>
+      </div>
+      <div><button type="submit" class="btn btn-primary btn-sm">Calcular juros</button></div>
+    </form>
+    {% if calc == 'juros' and resultado %}
+    <dl class="tool-result">
+      <div><dt>Montante final</dt><dd>{{ dinheiro(resultado.montante) }}</dd></div>
+      <div><dt>Juros no período</dt><dd>{{ dinheiro(resultado.juros) }}</dd></div>
+    </dl>
+    {% endif %}
+  </section>
+
+  <section class="card" aria-labelledby="calc-13">
+    <h2 id="calc-13" class="panel-title">13º salário proporcional</h2>
+    <p class="muted">Valor proporcional aos meses trabalhados no ano (1 a 12).</p>
+    <form method="GET" action="{{ url_for('features.ferramentas') }}" class="stack">
+      <input type="hidden" name="calc" value="13">
+      <div class="form-group">
+        <label for="dt-salario">Salário bruto (R$)</label>
+        <input type="text" id="dt-salario" name="salario" class="form-control" inputmode="decimal" value="{{ args.get('salario', '3000,00') if calc == '13' else '3000,00' }}" required>
+      </div>
+      <div class="form-group">
+        <label for="dt-meses">Meses trabalhados</label>
+        <input type="number" id="dt-meses" name="meses" class="form-control" min="1" max="12" value="{{ args.get('meses', '12') if calc == '13' else '12' }}" required>
+      </div>
+      <div><button type="submit" class="btn btn-primary btn-sm">Calcular 13º</button></div>
+    </form>
+    {% if calc == '13' and resultado %}
+    <dl class="tool-result">
+      <div><dt>Valor proporcional</dt><dd>{{ dinheiro(resultado.valor) }}</dd></div>
+    </dl>
+    {% endif %}
+  </section>
+
+  <section class="card" aria-labelledby="calc-price">
+    <h2 id="calc-price" class="panel-title">Tabela Price</h2>
+    <p class="muted">Parcela fixa de um financiamento e o total de juros pagos.</p>
+    <form method="GET" action="{{ url_for('features.ferramentas') }}" class="stack">
+      <input type="hidden" name="calc" value="price">
+      <div class="form-group">
+        <label for="price-valor">Valor financiado (R$)</label>
+        <input type="text" id="price-valor" name="valor" class="form-control" inputmode="decimal" value="{{ args.get('valor', '10000') if calc == 'price' else '10000' }}" required>
+      </div>
+      <div class="form-group">
+        <label for="price-taxa">Taxa mensal (%)</label>
+        <input type="text" id="price-taxa" name="taxa" class="form-control" inputmode="decimal" value="{{ args.get('taxa', '2') if calc == 'price' else '2' }}" required>
+      </div>
+      <div class="form-group">
+        <label for="price-parcelas">Número de parcelas</label>
+        <input type="number" id="price-parcelas" name="parcelas" class="form-control" min="1" max="600" value="{{ args.get('parcelas', '12') if calc == 'price' else '12' }}" required>
+      </div>
+      <div><button type="submit" class="btn btn-primary btn-sm">Calcular parcela</button></div>
+    </form>
+    {% if calc == 'price' and resultado %}
+    <dl class="tool-result">
+      <div><dt>Parcela</dt><dd>{{ dinheiro(resultado.parcela) }}</dd></div>
+      <div><dt>Total pago</dt><dd>{{ dinheiro(resultado.total) }}</dd></div>
+      <div><dt>Juros totais</dt><dd>{{ dinheiro(resultado.juros_total) }}</dd></div>
+    </dl>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

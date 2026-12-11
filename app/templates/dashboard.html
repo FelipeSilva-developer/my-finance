@@ -1,76 +1,71 @@
 {% extends 'base.html' %}
 
-{% block title %}Painel Financeiro: My Finance{% endblock %}
-
-{% block extra_head %}
-<link rel="stylesheet" href="../static/css/style.css">
-{% endblock %}
+{% block title %}Painel financeiro: Contas em Dia{% endblock %}
 
 {% block content %}
 {% set active_tab = request.args.get('tab', current_tab|default('tab-visao')) %}
+{% set nomes_m = ['', 'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'] %}
 
 <div class="dashboard-header">
-  <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: var(--space-4);">
-    <div>
-      <h1 style="margin-bottom: var(--space-1);">Painel de Controle</h1>
-      <p style="color: var(--color-ink-muted); margin-bottom: 0;">Visão consolidada de caixa, obrigações financeiras e patrimônio acumulado.</p>
-    </div>
-    <div style="display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap;">
-      <form method="GET" action="{{ url_for('dashboard.dashboard') }}" style="display: flex; gap: var(--space-2); align-items: center;">
-        <input type="hidden" name="tab" value="{{ active_tab }}">
-        
-        <label for="view-select" class="visually-hidden" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0);">Modo de Visualização</label>
-        <select id="view-select" name="view" class="form-control" style="width: 110px; height: 36px;" onchange="this.form.submit()">
-          <option value="mensal" {% if view_mode == 'mensal' %}selected{% endif %}>Mensal</option>
-          <option value="anual" {% if view_mode == 'anual' %}selected{% endif %}>Anual</option>
-        </select>
-
-        {% if view_mode == 'mensal' %}
-        <label for="month-select" class="visually-hidden" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0);">Mês de Referência</label>
-        <select id="month-select" name="month" class="form-control" style="width: 130px; height: 36px;" onchange="this.form.submit()">
-          {% set nomes_m = ['', 'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'] %}
-          {% for m in range(1, 13) %}
-          <option value="{{ m }}" {% if m == selected_month %}selected{% endif %}>{{ nomes_m[m] }}</option>
-          {% endfor %}
-        </select>
-        {% endif %}
-
-        <label for="year-select" class="visually-hidden" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0);">Ano de Referência</label>
-        <select id="year-select" name="year" class="form-control" style="width: 96px; height: 36px;" onchange="this.form.submit()">
-          {% for y in range(2024, 2031) %}
-          <option value="{{ y }}" {% if y == selected_year %}selected{% endif %}>{{ y }}</option>
-          {% endfor %}
-        </select>
-      </form>
-    </div>
+  <div>
+    <p class="eyebrow"><span class="dot" aria-hidden="true"></span>Painel financeiro</p>
+    <h1 class="text-gradient">Painel de Controle</h1>
+    <p>Visão consolidada de caixa, obrigações financeiras e patrimônio acumulado.</p>
   </div>
+
+  <form method="GET" action="{{ url_for('dashboard.dashboard') }}" class="filter-form" aria-label="Período do painel">
+    <input type="hidden" name="tab" value="{{ active_tab }}">
+
+    <div class="field-inline">
+      <label for="view-select">Visualização</label>
+      <select id="view-select" name="view" class="form-control">
+        <option value="mensal" {% if view_mode == 'mensal' %}selected{% endif %}>Mensal</option>
+        <option value="anual" {% if view_mode == 'anual' %}selected{% endif %}>Anual</option>
+      </select>
+    </div>
+
+    {% if view_mode == 'mensal' %}
+    <div class="field-inline">
+      <label for="month-select">Mês</label>
+      <select id="month-select" name="month" class="form-control">
+        {% for m in range(1, 13) %}
+        <option value="{{ m }}" {% if m == selected_month %}selected{% endif %}>{{ nomes_m[m] }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% endif %}
+
+    <div class="field-inline">
+      <label for="year-select">Ano</label>
+      <select id="year-select" name="year" class="form-control">
+        {% for y in range(hoje.year - 2, hoje.year + 6) %}
+        <option value="{{ y }}" {% if y == selected_year %}selected{% endif %}>{{ y }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <button type="submit" class="btn btn-secondary">Aplicar</button>
+  </form>
 </div>
 
-<nav class="tabs-navigation" aria-label="Abas do painel financeiro">
-  <a href="{{ url_for('dashboard.dashboard', tab='tab-visao', month=selected_month, year=selected_year, view=view_mode) }}" class="tab-link {% if active_tab in ['tab-visao', 'overview'] %}active{% endif %}">
-    Visão Geral
-  </a>
-  <a href="{{ url_for('dashboard.dashboard', tab='tab-carteiras', month=selected_month, year=selected_year, view=view_mode) }}" class="tab-link {% if active_tab in ['tab-carteiras', 'accounts'] %}active{% endif %}">
-    Contas &amp; Carteiras
-  </a>
-  <a href="{{ url_for('dashboard.dashboard', tab='tab-projecao', month=selected_month, year=selected_year, view=view_mode) }}" class="tab-link {% if active_tab in ['tab-projecao', 'projection'] %}active{% endif %}">
-    Projeção 90D
-  </a>
-  <a href="{{ url_for('dashboard.dashboard', tab='tab-receitas', month=selected_month, year=selected_year, view=view_mode) }}" class="tab-link {% if active_tab in ['tab-receitas', 'transactions', 'tab-mov'] %}active{% endif %}">
-    Movimentações
-  </a>
-  <a href="{{ url_for('dashboard.dashboard', tab='tab-cronograma', month=selected_month, year=selected_year, view=view_mode) }}" class="tab-link {% if active_tab in ['tab-cronograma', 'bills', 'tab-contas'] %}active{% endif %}">
-    Contas a Pagar
-  </a>
-  <a href="{{ url_for('dashboard.dashboard', tab='tab-cartao', month=selected_month, year=selected_year, view=view_mode) }}" class="tab-link {% if active_tab in ['tab-cartao', 'cards'] %}active{% endif %}">
-    Cartões de Crédito
-  </a>
-  <a href="{{ url_for('dashboard.dashboard', tab='tab-patrimonio', month=selected_month, year=selected_year, view=view_mode) }}" class="tab-link {% if active_tab in ['tab-patrimonio', 'investments'] %}active{% endif %}">
-    Investimentos
-  </a>
-  <a href="{{ url_for('dashboard.dashboard', tab='tab-dividas', month=selected_month, year=selected_year, view=view_mode) }}" class="tab-link {% if active_tab in ['tab-dividas', 'debts'] %}active{% endif %}">
-    Dívidas &amp; Acordos
-  </a>
+{% set abas = [
+  ('tab-visao', 'Visão geral', ['tab-visao', 'overview']),
+  ('tab-carteiras', 'Contas e carteiras', ['tab-carteiras', 'accounts']),
+  ('tab-projecao', 'Projeção 90 dias', ['tab-projecao', 'projection']),
+  ('tab-receitas', 'Movimentações', ['tab-receitas', 'transactions', 'tab-mov']),
+  ('tab-cronograma', 'Contas a pagar', ['tab-cronograma', 'bills', 'tab-contas']),
+  ('tab-cartao', 'Cartões de crédito', ['tab-cartao', 'cards']),
+  ('tab-patrimonio', 'Investimentos', ['tab-patrimonio', 'investments']),
+  ('tab-dividas', 'Dívidas e acordos', ['tab-dividas', 'debts']),
+  ('tab-orcamentos', 'Orçamentos', ['tab-orcamentos']),
+  ('tab-config', 'Regras e dados', ['tab-config'])
+] %}
+
+<nav class="tabs-navigation" aria-label="Abas do painel">
+  {% for id_, rotulo, aliases in abas %}
+  <a href="{{ url_for('dashboard.dashboard', tab=id_, month=selected_month, year=selected_year, view=view_mode) }}"
+     class="tab-link" {% if active_tab in aliases %}aria-current="page"{% endif %}>{{ rotulo }}</a>
+  {% endfor %}
 </nav>
 
 <div class="tab-content">
@@ -80,7 +75,7 @@
     {% set projecao = projecao_90d %}
     {% set projecao_base = projecao_90d %}
     {% set is_simulacao = false %}
-    {% include 'tabs/projection.html' %}
+    {% include 'tabs/projecao_conteudo.html' %}
   {% elif active_tab in ['transactions', 'tab-receitas', 'tab-mov'] %}
     {% include 'tabs/transactions.html' %}
   {% elif active_tab in ['bills', 'tab-cronograma', 'tab-contas'] %}
@@ -91,6 +86,10 @@
     {% include 'tabs/investments.html' %}
   {% elif active_tab in ['debts', 'tab-dividas'] %}
     {% include 'tabs/debts.html' %}
+  {% elif active_tab == 'tab-orcamentos' %}
+    {% include 'tabs/orcamentos.html' %}
+  {% elif active_tab == 'tab-config' %}
+    {% include 'tabs/configuracao.html' %}
   {% else %}
     {% include 'tabs/overview.html' %}
   {% endif %}

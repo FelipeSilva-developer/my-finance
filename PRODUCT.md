@@ -1,7 +1,7 @@
-# My Finance — Sistema de Gestão Financeira Pessoal
+# Contas em Dia — Sistema de Gestão Financeira Pessoal
 
 ## 1. Visão do Produto
-O My Finance é uma plataforma pessoal de controle financeiro completo, com visão consolidada de fluxo de caixa mensal/anual, conciliação de faturas de cartão de crédito parceladas, gestão de contas a pagar, monitoramento de metas patrimoniais e central de liquidação de acordos de dívidas.
+O Contas em Dia é uma plataforma pessoal de controle financeiro completo, com visão consolidada de fluxo de caixa mensal/anual, conciliação de faturas de cartão de crédito parceladas, gestão de contas a pagar, monitoramento de metas patrimoniais e central de liquidação de acordos de dívidas.
 
 ## 2. Público-Alvo e Necessidades
 - Usuários que necessitam de previsibilidade financeira rigorosa sobre seus vencimentos e compras parceladas.

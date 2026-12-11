@@ -1,56 +1,67 @@
-<link rel="stylesheet" href="../../static/css/style.css">
+{% from '_macros.html' import dinheiro, dialogo, abrir_dialog, vazio, opcoes_categorias, opcoes_contas, acao_confirmada %}
 
-<div class="panel">
+<section class="panel" aria-labelledby="rec-titulo">
   <div class="panel-header">
     <div>
-      <h2 class="panel-title">Receitas e Entradas</h2>
-      <p class="panel-subtitle">Registro detalhado de salários, rendimentos e outras entradas de caixa.</p>
+      <h2 id="rec-titulo" class="panel-title">Receitas e entradas</h2>
+      <p class="panel-subtitle">Salários, rendimentos e outras entradas. Anexe o comprovante quando tiver.</p>
     </div>
-    <div>
-      <button type="button" class="btn btn-primary" onclick="document.getElementById('modal-add-receita').style.display='flex'">
-        Nova Receita
-      </button>
-    </div>
+    <button type="button" class="btn btn-primary btn-sm" data-open-dialog="dlg-add-receita">Nova receita</button>
   </div>
 
   {% if movimentacoes %}
   <div class="table-responsive">
     <table class="data-table">
+      <caption class="visually-hidden">Receitas do período</caption>
       <thead>
         <tr>
-          <th>Data</th>
-          <th>Descrição</th>
-          <th>Conta / Carteira</th>
-          <th>Categoria</th>
-          <th class="money">Valor</th>
-          <th class="center">Ações</th>
+          <th scope="col">Data</th>
+          <th scope="col">Descrição</th>
+          <th scope="col">Conta</th>
+          <th scope="col">Categoria</th>
+          <th scope="col" class="money">Valor</th>
+          <th scope="col">Comprovante</th>
+          <th scope="col" class="center">Ações</th>
         </tr>
       </thead>
       <tbody>
         {% for m in movimentacoes %}
         <tr>
-          <td>{{ m.data_registro.strftime('%d/%m/%Y') }}</td>
+          <td class="num">{{ m.data_registro.strftime('%d/%m/%Y') }}</td>
           <td><strong>{{ m.descricao }}</strong></td>
           <td>
             {% if m.conta %}
-            <span class="badge" style="background-color: var(--color-paper-subtle); color: var(--color-ink); border-left: 2px solid {{ m.conta.cor }};">
-              {{ m.conta.nome }}
-            </span>
+            <span class="badge" style="border-left: 3px solid {{ m.conta.cor }};">{{ m.conta.nome }}</span>
             {% else %}
-            <span style="color: var(--color-ink-muted);">-</span>
+            <span class="muted">Sem conta</span>
             {% endif %}
           </td>
           <td>{{ m.categoria }}</td>
-          <td class="money positive">{{ m.valor|brl }}</td>
-          <td class="center">
-            <div style="display: inline-flex; gap: var(--space-2);">
-              <button type="button" class="btn btn-secondary btn-sm" onclick="openEditReceita('{{ m.id }}', '{{ m.descricao }}', '{{ m.categoria }}', '{{ m.valor|money_input }}', '{{ m.data_registro }}', '{{ m.conta_bancaria_id or '' }}')">
-                Editar
-              </button>
-              <form method="POST" action="{{ url_for('transactions.delete_receita', id=m.id) }}" onsubmit="return confirm('Confirmar exclusão desta receita?');" style="display: inline;">
+          <td class="money positive">{{ dinheiro(m.valor, sinal=True) }}</td>
+          <td>
+            {% if m.anexo_arquivo %}
+              <a href="{{ url_for('features.anexo_receita', id=m.id) }}">Comprovante</a>
+              <span class="visually-hidden">de {{ m.descricao }}</span>
+            {% else %}
+              <span class="muted">Sem anexo</span>
+            {% endif %}
+            <details style="margin-top: var(--space-1);">
+              <summary>{{ 'Trocar comprovante' if m.anexo_arquivo else 'Anexar comprovante' }}</summary>
+              <form method="POST" action="{{ url_for('features.anexo_receita', id=m.id) }}" enctype="multipart/form-data" class="stack" style="margin-top: var(--space-2); min-width: 14rem;">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button type="submit" class="btn btn-danger btn-sm">Excluir</button>
+                <label for="anexo-{{ m.id }}">Arquivo (PDF, PNG ou JPG, até 5 MB)</label>
+                <input type="file" id="anexo-{{ m.id }}" name="arquivo" accept=".pdf,.png,.jpg,.jpeg" required>
+                <div><button type="submit" class="btn btn-secondary btn-sm">Enviar</button></div>
               </form>
+            </details>
+          </td>
+          <td class="center">
+            <div class="inline-actions">
+              {{ abrir_dialog('dlg-edit-receita', 'Editar', url_for('transactions.edit_receita', id=m.id), 'btn-secondary btn-sm', {
+                  'descricao': m.descricao, 'valor': m.valor|money_input, 'data': m.data_registro,
+                  'categoria': m.categoria, 'conta_bancaria_id': m.conta_bancaria_id or ''
+                }) }}
+              {{ acao_confirmada(url_for('transactions.delete_receita', id=m.id), 'Excluir', 'Excluir a receita "' ~ m.descricao ~ '"? Esta ação não pode ser desfeita.') }}
             </div>
           </td>
         </tr>
@@ -59,137 +70,64 @@
     </table>
   </div>
   {% else %}
-  <p style="color: var(--color-ink-muted); margin-bottom: 0;">Nenhuma receita registrada no período selecionado.</p>
+    {{ vazio('Nenhuma receita neste período', 'Registre salários e outras entradas para o fluxo de caixa ficar completo.', None, 'Registrar receita', 'dlg-add-receita') }}
   {% endif %}
-</div>
+</section>
 
-<!-- Modal Adicionar Receita -->
-<div id="modal-add-receita" class="modal-backdrop" style="display: none;">
-  <div class="modal-dialog">
-    <div class="modal-header">
-      <h3 class="panel-title">Cadastrar Nova Receita</h3>
-      <button type="button" class="btn-close" onclick="document.getElementById('modal-add-receita').style.display='none'" aria-label="Fechar">&times;</button>
-    </div>
-    <form method="POST" action="{{ url_for('transactions.add_receita') }}">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-      <div class="form-group">
-        <label for="rec-desc" class="form-label">Descrição</label>
-        <input type="text" id="rec-desc" name="descricao" class="form-control" placeholder="Ex: Salário, Rendimento de Aplicação" required>
-      </div>
-
-      <div class="form-grid">
-        <div class="form-group">
-          <label for="rec-val" class="form-label">Valor (R$)</label>
-          <input type="text" id="rec-val" name="valor" class="form-control" placeholder="0,00" required>
-        </div>
-        <div class="form-group">
-          <label for="rec-data" class="form-label">Data de Registro</label>
-          <input type="date" id="rec-data" name="data" class="form-control" value="{{ hoje }}">
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label for="rec-cat" class="form-label">Categoria</label>
-        <select id="rec-cat" name="categoria" class="form-control">
-          {% if categorias_receita %}
-            {% for cat in categorias_receita %}
-            <option value="{{ cat.nome }}">{{ cat.nome }}</option>
-            {% endfor %}
-          {% else %}
-            <option value="Salário">Salário</option>
-            <option value="Investimentos">Investimentos</option>
-            <option value="Outros">Outros</option>
-          {% endif %}
-        </select>
-      </div>
-
-      <div class="form-group">
-        <label for="rec-conta" class="form-label">Conta de Destino / Depósito</label>
-        <select id="rec-conta" name="conta_bancaria_id" class="form-control">
-          <option value="">Não vincular a uma conta específica</option>
-          {% for cb in contas_bancarias %}
-          <option value="{{ cb.id }}">{{ cb.nome }} ({{ cb.tipo | capitalize }})</option>
-          {% endfor %}
-        </select>
-      </div>
-
-      <div class="form-actions">
-        <button type="button" class="btn btn-secondary" onclick="document.getElementById('modal-add-receita').style.display='none'">Cancelar</button>
-        <button type="submit" class="btn btn-primary">Salvar Receita</button>
-      </div>
-    </form>
+{% call dialogo('dlg-add-receita', 'Nova receita', url_for('transactions.add_receita'), 'Salvar receita') %}
+  <div class="form-group">
+    <label for="rec-desc">Descrição</label>
+    <input type="text" id="rec-desc" name="descricao" class="form-control" placeholder="Ex: Salário, rendimento de aplicação" required>
   </div>
-</div>
-
-<!-- Modal Editar Receita -->
-<div id="modal-edit-receita" class="modal-backdrop" style="display: none;">
-  <div class="modal-dialog">
-    <div class="modal-header">
-      <h3 class="panel-title">Editar Receita</h3>
-      <button type="button" class="btn-close" onclick="document.getElementById('modal-edit-receita').style.display='none'" aria-label="Fechar">&times;</button>
+  <div class="form-grid">
+    <div class="form-group">
+      <label for="rec-val">Valor (R$)</label>
+      <input type="text" id="rec-val" name="valor" class="form-control" inputmode="decimal" placeholder="0,00" required>
     </div>
-    <form id="form-edit-receita" method="POST" action="">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-      <div class="form-group">
-        <label for="edit-rec-desc" class="form-label">Descrição</label>
-        <input type="text" id="edit-rec-desc" name="descricao" class="form-control" required>
-      </div>
-
-      <div class="form-grid">
-        <div class="form-group">
-          <label for="edit-rec-val" class="form-label">Valor (R$)</label>
-          <input type="text" id="edit-rec-val" name="valor" class="form-control" required>
-        </div>
-        <div class="form-group">
-          <label for="edit-rec-data" class="form-label">Data de Registro</label>
-          <input type="date" id="edit-rec-data" name="data" class="form-control">
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label for="edit-rec-cat" class="form-label">Categoria</label>
-        <select id="edit-rec-cat" name="categoria" class="form-control">
-          {% if categorias_receita %}
-            {% for cat in categorias_receita %}
-            <option value="{{ cat.nome }}">{{ cat.nome }}</option>
-            {% endfor %}
-          {% else %}
-            <option value="Salário">Salário</option>
-            <option value="Investimentos">Investimentos</option>
-            <option value="Outros">Outros</option>
-          {% endif %}
-        </select>
-      </div>
-
-      <div class="form-group">
-        <label for="edit-rec-conta" class="form-label">Conta de Destino / Depósito</label>
-        <select id="edit-rec-conta" name="conta_bancaria_id" class="form-control">
-          <option value="">Não vinculada</option>
-          {% for cb in contas_bancarias %}
-          <option value="{{ cb.id }}">{{ cb.nome }} ({{ cb.tipo | capitalize }})</option>
-          {% endfor %}
-        </select>
-      </div>
-
-      <div class="form-actions">
-        <button type="button" class="btn btn-secondary" onclick="document.getElementById('modal-edit-receita').style.display='none'">Cancelar</button>
-        <button type="submit" class="btn btn-primary">Atualizar Receita</button>
-      </div>
-    </form>
+    <div class="form-group">
+      <label for="rec-data">Data</label>
+      <input type="date" id="rec-data" name="data" class="form-control" value="{{ hoje }}">
+    </div>
   </div>
-</div>
+  <div class="form-group">
+    <label for="rec-cat">Categoria</label>
+    <select id="rec-cat" name="categoria" class="form-control">
+      {{ opcoes_categorias(categorias_receita, ['Salário', 'Investimentos', 'Outros']) }}
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="rec-conta">Conta de destino</label>
+    <select id="rec-conta" name="conta_bancaria_id" class="form-control">
+      {{ opcoes_contas(contas_bancarias, 'Não vincular a uma conta') }}
+    </select>
+  </div>
+{% endcall %}
 
-<script>
-function openEditReceita(id, desc, cat, val, dataStr, contaId) {
-  const form = document.getElementById('form-edit-receita');
-  form.action = '/receita/' + id + '/edit';
-  document.getElementById('edit-rec-desc').value = desc;
-  document.getElementById('edit-rec-val').value = val;
-  document.getElementById('edit-rec-cat').value = cat;
-  document.getElementById('edit-rec-data').value = dataStr;
-  document.getElementById('edit-rec-conta').value = contaId || '';
-  document.getElementById('modal-edit-receita').style.display = 'flex';
-}
-</script>
+{% call dialogo('dlg-edit-receita', 'Editar receita', '', 'Salvar alterações') %}
+  <div class="form-group">
+    <label for="edit-rec-desc">Descrição</label>
+    <input type="text" id="edit-rec-desc" name="descricao" class="form-control" required>
+  </div>
+  <div class="form-grid">
+    <div class="form-group">
+      <label for="edit-rec-val">Valor (R$)</label>
+      <input type="text" id="edit-rec-val" name="valor" class="form-control" inputmode="decimal" required>
+    </div>
+    <div class="form-group">
+      <label for="edit-rec-data">Data</label>
+      <input type="date" id="edit-rec-data" name="data" class="form-control">
+    </div>
+  </div>
+  <div class="form-group">
+    <label for="edit-rec-cat">Categoria</label>
+    <select id="edit-rec-cat" name="categoria" class="form-control">
+      {{ opcoes_categorias(categorias_receita, ['Salário', 'Investimentos', 'Outros']) }}
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="edit-rec-conta">Conta de destino</label>
+    <select id="edit-rec-conta" name="conta_bancaria_id" class="form-control">
+      {{ opcoes_contas(contas_bancarias, 'Não vinculada') }}
+    </select>
+  </div>
+{% endcall %}

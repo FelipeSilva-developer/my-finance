@@ -1,65 +1,138 @@
 {% extends 'base.html' %}
 
-{% block title %}Guia de Boas Práticas Financeiras: My Finance{% endblock %}
-
-{% block extra_head %}
-<link rel="stylesheet" href="../static/css/style.css">
-{% endblock %}
+{% block title %}Ajuda: Contas em Dia{% endblock %}
 
 {% block content %}
-<div class="panel-header" style="margin-bottom: var(--space-5);">
+<div class="page-head">
   <div>
-    <h1 style="margin-bottom: var(--space-1);">Guia de Práticas Financeiras</h1>
-    <p style="color: var(--color-ink-muted); margin-bottom: 0;">Princípios fundamentais de alocação de capital, previsibilidade e gestão de passivos.</p>
+    <h1>Ajuda</h1>
+    <p>O que cada área do Contas em Dia faz e como usá-la. Os valores são sempre em reais (R$).</p>
   </div>
-  <div>
-    <a href="{{ url_for('dashboard.dashboard') }}" class="btn btn-secondary">Voltar ao Painel</a>
-  </div>
+  <a href="{{ url_for('dashboard.dashboard') }}" class="btn btn-secondary">Voltar ao painel</a>
 </div>
 
-<div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));">
-  <div class="panel">
-    <h2 class="panel-title" style="margin-bottom: var(--space-3);">1. Reserva de Emergência</h2>
-    <p style="color: var(--color-ink-muted);">
-      A base de qualquer planejamento financeiro sustentável é a liquidez imediata. Mantenha entre 3 e 6 meses do seu custo de vida fixo alocados em ativos com resgate imediato e baixa volatilidade, como Tesouro Selic ou CDBs com liquidez diária.
-    </p>
-    <p style="color: var(--color-ink-muted); margin-bottom: 0;">
-      A meta patrimonial de emergência deve ser priorizada antes de aportes de risco em renda variável ou ativos ilíquidos.
-    </p>
-  </div>
+<div class="prose">
 
-  <div class="panel">
-    <h2 class="panel-title" style="margin-bottom: var(--space-3);">2. A Regra de Alocação 50 / 30 / 20</h2>
-    <p style="color: var(--color-ink-muted);">
-      Distribua sua receita líquida mensal conforme os três pilares estratégicos:
-    </p>
-    <ul style="color: var(--color-ink-muted); padding-left: var(--space-4); margin-bottom: 0;">
-      <li style="margin-bottom: var(--space-2);"><strong>50% Necessidades:</strong> Moradia, alimentação essencial, saúde, transporte e despesas fixas inegociáveis.</li>
-      <li style="margin-bottom: var(--space-2);"><strong>30% Estilo de Vida:</strong> Lazer, refeições fora de casa, assinaturas opcionais e compras pessoais.</li>
-      <li><strong>20% Futuro e Amortizações:</strong> Aportes em investimentos e quitação acelerada de dívidas com juros.</li>
-    </ul>
-  </div>
+<section id="painel" aria-labelledby="h-painel">
+  <h2 id="h-painel">Painel e fluxo de caixa</h2>
+  <p>O painel mostra o mês ou o ano escolhido. Use os filtros <strong>Visualização</strong>, <strong>Mês</strong> e <strong>Ano</strong> e clique em <strong>Aplicar</strong>. O saldo do período é a soma das receitas menos as contas pagas e os aportes em investimentos. Contas pendentes não entram nesse saldo até serem liquidadas.</p>
+</section>
 
-  <div class="panel">
-    <h2 class="panel-title" style="margin-bottom: var(--space-3);">3. Disciplina no Cartão de Crédito</h2>
-    <p style="color: var(--color-ink-muted);">
-      O cartão de crédito é um instrumento de fluxo de caixa e centralização de gastos, não uma extensão de renda.
-    </p>
-    <ul style="color: var(--color-ink-muted); padding-left: var(--space-4); margin-bottom: 0;">
-      <li style="margin-bottom: var(--space-2);">Nunca pague o rotativo ou o valor mínimo da fatura, cujas taxas superam 400% ao ano no mercado brasileiro.</li>
-      <li style="margin-bottom: var(--space-2);">Acompanhe o comprometimento do seu limite com parcelas futuras na aba Cartões.</li>
-      <li>Concentre compras logo após a data de fechamento para ganhar até 40 dias de prazo sem juros.</li>
-    </ul>
+<section id="receitas" aria-labelledby="h-receitas">
+  <h2 id="h-receitas">Receitas e comprovantes</h2>
+  <p>Em <strong>Movimentações</strong> você lança salários e outras entradas, escolhendo categoria e a conta de destino.</p>
+  <div class="howto"><strong>Como anexar um comprovante</strong>
+    Na linha da receita, abra <em>Anexar comprovante</em>, escolha o arquivo (PDF, PNG ou JPG, até 5 MB) e clique em <em>Enviar</em>. Depois, o link <em>Comprovante</em> baixa o arquivo. Anexar outro arquivo substitui o anterior.
   </div>
+</section>
 
-  <div class="panel">
-    <h2 class="panel-title" style="margin-bottom: var(--space-3);">4. Liquidação e Acordo de Dívidas</h2>
-    <p style="color: var(--color-ink-muted);">
-      Ao renegociar passivos, analise o custo efetivo total e avalie propostas com descontos reais sobre o saldo devedor principal.
-    </p>
-    <p style="color: var(--color-ink-muted); margin-bottom: 0;">
-      Priorize a quitação de contratos com garantias reais ou juros elevados (cheque especial e cartão). Registre as condições propostas na aba Dívidas &amp; Acordos para acompanhar a economia conquistada.
-    </p>
+<section id="contas" aria-labelledby="h-contas">
+  <h2 id="h-contas">Contas a pagar e recorrências</h2>
+  <p>Em <strong>Contas a pagar</strong> ficam boletos, assinaturas e parcelas. Use <em>Liquidar</em> quando pagar e <em>Reabrir</em> para desfazer. O tipo <em>Assinatura mensal</em> cria um lançamento que se repete todo mês; o tipo <em>Parcelado</em> cria as parcelas com as datas seguintes.</p>
+  <div class="howto"><strong>Como excluir só uma parcela ou toda a série</strong>
+    Lançamentos parcelados ou recorrentes têm dois botões: <em>Excluir</em> remove só aquela parcela; <em>Excluir série</em> remove todas. As duas ações pedem confirmação.
   </div>
+  <p>A lista <strong>Recorrências detectadas</strong> mostra despesas que se repetiram todo mês com o mesmo nome e valor, para você conferir se alguma assinatura foi esquecida.</p>
+</section>
+
+<section id="cartoes" aria-labelledby="h-cartoes">
+  <h2 id="h-cartoes">Cartões e faturas</h2>
+  <p>Cadastre cada cartão em <strong>Cartões de crédito</strong>, com limite, dia de fechamento e dia de vencimento. Cada compra entra na fatura do ciclo em que caiu, e compras parceladas são divididas nas faturas seguintes. A aba mostra quanto do limite já foi usado.</p>
+  <div class="howto"><strong>Conta para pagamento da fatura</strong>
+    Ao cadastrar ou editar o cartão, escolha a conta de onde sai o pagamento da fatura. O campo é opcional e serve para você saber de qual conta sai o dinheiro de cada fatura.
+  </div>
+</section>
+
+<section id="patrimonio" aria-labelledby="h-patrimonio">
+  <h2 id="h-patrimonio">Patrimônio líquido e histórico</h2>
+  <p>O patrimônio líquido é o que você tem menos o que deve. <strong>Ativos</strong>: saldo nas contas, investimentos e valores a receber. <strong>Passivos</strong>: dívidas a pagar e faturas de cartão pendentes. O gráfico mostra a evolução. Cada dia com registro gera um ponto; a tabela abaixo do gráfico traz os mesmos valores para leitura por leitor de tela.</p>
+</section>
+
+<section id="investimentos" aria-labelledby="h-investimentos">
+  <h2 id="h-investimentos">Investimentos</h2>
+  <p>Ao registrar um aporte, escolha a <strong>Conta de origem/destino</strong>: o aporte debita essa conta. Ao resgatar, o valor atual é creditado nessa mesma conta e lançado como receita. <em>Atualizar saldo</em> registra a valorização ou a queda do ativo sem movimentar dinheiro.</p>
+</section>
+
+<section id="metas" aria-labelledby="h-metas">
+  <h2 id="h-metas">Metas patrimoniais</h2>
+  <p>Uma meta tem objetivo, valor alvo e prazo em meses. Vincule os aportes à meta na hora de investir. O sistema mostra o acumulado, o percentual alcançado e quanto aportar por mês para chegar ao alvo no prazo.</p>
+</section>
+
+<section id="dividas" aria-labelledby="h-dividas">
+  <h2 id="h-dividas">Dívidas e acordos</h2>
+  <p>Cadastre cada dívida com credor, valor total e parcelas. <em>Registrar pagamento</em> abate o saldo. Quando o credor oferecer um acordo com desconto, informe o valor proposto, a validade e as condições para ver a economia.</p>
+  <div class="howto"><strong>Cuidado com links</strong>
+    Desconfie de links recebidos por mensagem ou e-mail. Acesse o portal digitando o endereço do credor, nunca informe senha ou código fora do site oficial. Aqui só são exibidos links que começam com https.
+  </div>
+</section>
+
+<section id="orcamentos" aria-labelledby="h-orcamentos">
+  <h2 id="h-orcamentos">Orçamentos por categoria e alertas</h2>
+  <p>Na aba <strong>Orçamentos</strong>, defina um limite mensal para cada categoria de despesa. A barra mostra o percentual usado. Acima de 80% o orçamento fica em alerta; acima de 100%, está estourado. Os alertas aparecem no topo do painel com o texto explicando o caso.</p>
+</section>
+
+<section id="regras" aria-labelledby="h-regras">
+  <h2 id="h-regras">Regras de categoria automática</h2>
+  <p>Em <strong>Regras e dados</strong>, cadastre uma palavra-chave e a categoria correspondente. Quando a descrição de um novo lançamento contiver a palavra (por exemplo, <em>uber</em>), a categoria é preenchida sozinha. Lançamentos já existentes não mudam.</p>
+</section>
+
+<section id="importacao" aria-labelledby="h-importacao">
+  <h2 id="h-importacao">Importação de extrato (CSV)</h2>
+  <p>Em <strong>Regras e dados</strong>, envie um arquivo .csv ou .txt. A primeira linha deve ser exatamente o cabeçalho abaixo, com ponto e vírgula como separador:</p>
+  <pre class="code-block">data;descricao;valor
+05/12/2026;SALARIO EMPRESA;5000,00
+06/12/2026;SUPERMERCADO XYZ;-245,90</pre>
+  <p>Datas no formato dia/mês/ano. Valor positivo vira receita; valor negativo (com sinal de menos) vira saída paga. Lançamentos com a mesma data, descrição e valor de outros já existentes são ignorados, então importar o mesmo arquivo duas vezes não duplica nada. Linhas com erro são listadas na mensagem de retorno.</p>
+</section>
+
+<section id="exportacao" aria-labelledby="h-exportacao">
+  <h2 id="h-exportacao">Exportação de dados</h2>
+  <p>Em <strong>Regras e dados</strong>, há duas opções. <em>Baixar JSON</em> gera um arquivo com todos os seus dados (contas, lançamentos, cartões, investimentos, dívidas, metas e regras); a senha nunca é incluída. <em>Baixar CSV</em> gera a planilha de receitas, despesas e investimentos de um mês escolhido.</p>
+</section>
+
+<section id="email" aria-labelledby="h-email">
+  <h2 id="h-email">Relatório mensal e envio por e-mail</h2>
+  <p>Abra um mês pelo painel e use <strong>Relatório</strong>. A página reúne receitas, despesas, investimentos e o saldo do mês e pode ser impressa ou salva em PDF pelo navegador (Ctrl+P).</p>
+  <p>O envio por e-mail, no campo <strong>Enviar para</strong>, anexa o CSV do mês. Ele só funciona se o servidor tiver o e-mail configurado (variáveis SMTP_HOST e SMTP_FROM). Se não estiver configurado, a página avisa.</p>
+</section>
+
+<section id="calculadoras" aria-labelledby="h-calculadoras">
+  <h2 id="h-calculadoras">Calculadoras</h2>
+  <p>Em <strong>Ferramentas</strong>, três cálculos rápidos:</p>
+  <ul>
+    <li><strong>Juros compostos:</strong> capital, taxa mensal e número de meses. Mostra o montante final e os juros.</li>
+    <li><strong>13º proporcional:</strong> salário e número de meses trabalhados no ano (1 a 12).</li>
+    <li><strong>Tabela Price:</strong> valor financiado, taxa mensal e número de parcelas. Mostra a parcela, o total pago e os juros.</li>
+  </ul>
+</section>
+
+<section id="projecao" aria-labelledby="h-projecao">
+  <h2 id="h-projecao">Projeção de caixa e simulador</h2>
+  <p>A aba <strong>Projeção 90 dias</strong> estima o saldo dos próximos três meses com base nas contas agendadas, faturas de cartão e receitas. O <strong>Simulador</strong> mostra o efeito de uma compra à vista ou parcelada sobre esse saldo antes de você decidir.</p>
+</section>
+
+<section id="backup" aria-labelledby="h-backup">
+  <h2 id="h-backup">Backup e restauração (somente administrador)</h2>
+  <p>Na área <strong>Administração</strong>, o administrador baixa uma cópia do banco de dados e pode restaurá-la. A restauração substitui todos os dados atuais e pede confirmação. Usuários comuns não veem essa opção.</p>
+</section>
+
+<section id="tema" aria-labelledby="h-tema">
+  <h2 id="h-tema">Modo claro e modo escuro</h2>
+  <p>O botão <strong>Modo claro</strong> ou <strong>Modo escuro</strong> no cabeçalho alterna o tema. A escolha fica salva apenas neste navegador.</p>
+</section>
+
+<section id="versao" aria-labelledby="h-versao">
+  <h2 id="h-versao">Versão e novidades</h2>
+  <p>A versão instalada aparece no rodapé. O link <strong>Novidades</strong> lista o que mudou em cada versão.</p>
+</section>
+
+<section id="limites" aria-labelledby="h-limites">
+  <h2 id="h-limites">Limites conhecidos</h2>
+  <ul>
+    <li><strong>Open Finance:</strong> a sincronização automática com bancos não está disponível. Os lançamentos são feitos manualmente ou por importação de extrato.</li>
+    <li><strong>Compartilhamento:</strong> não é possível dividir as contas com outra pessoa da casa. Cada usuário vê apenas os próprios dados.</li>
+  </ul>
+</section>
+
 </div>
 {% endblock %}

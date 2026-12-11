@@ -1,120 +1,87 @@
-<link rel="stylesheet" href="../../static/css/style.css">
+{% from '_macros.html' import dinheiro, dialogo, abrir_dialog, vazio, acao_confirmada, progresso, opcoes_contas %}
 
-<div class="panel">
+<section class="panel" aria-labelledby="metas-titulo">
   <div class="panel-header">
     <div>
-      <h2 class="panel-title">Metas Patrimoniais</h2>
-      <p class="panel-subtitle">Acompanhamento do progresso em direção aos seus objetivos financeiros.</p>
+      <h2 id="metas-titulo" class="panel-title">Metas patrimoniais</h2>
+      <p class="panel-subtitle">Progresso em direção aos seus objetivos. Vincule aportes às metas na hora de investir.</p>
     </div>
-    <div>
-      <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('modal-add-meta').style.display='flex'">
-        Nova Meta
-      </button>
-    </div>
+    <button type="button" class="btn btn-primary btn-sm" data-open-dialog="dlg-add-meta">Nova meta</button>
   </div>
 
   {% if metas_progresso %}
-  <div class="summary-grid">
+  <div class="grid-cards">
     {% for m in metas_progresso %}
-    <div class="summary-card">
-      <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: var(--space-2);">
-        <span class="summary-label" style="font-weight: 700; color: var(--color-ink);">{{ m.objetivo }}</span>
+    <article class="card" style="margin-bottom: 0;">
+      <div class="row" style="justify-content: space-between; margin-bottom: var(--space-3);">
+        <h3 style="margin: 0;">{{ m.objetivo }}</h3>
         <span class="badge badge-neutral">{{ m.pct }}%</span>
       </div>
-      
-      <div style="margin-bottom: var(--space-3);">
-        <div style="display: flex; justify-content: space-between; font-size: 13px; margin-bottom: var(--space-1);">
-          <span style="color: var(--color-ink-muted);">Acumulado:</span>
-          <span class="badge-val" style="font-weight: 600; color: var(--color-positive);">{{ m.total_acumulado|brl }}</span>
-        </div>
-        <div style="display: flex; justify-content: space-between; font-size: 13px;">
-          <span style="color: var(--color-ink-muted);">Alvo:</span>
-          <span class="badge-val" style="font-weight: 600;">{{ m.valor_alvo|brl }}</span>
-        </div>
+      <dl class="stack" style="margin: 0 0 var(--space-3); gap: var(--space-1);">
+        <div class="row" style="justify-content: space-between;"><dt class="muted">Acumulado</dt><dd class="money positive" style="margin: 0;">{{ dinheiro(m.total_acumulado) }}</dd></div>
+        <div class="row" style="justify-content: space-between;"><dt class="muted">Alvo</dt><dd class="money" style="margin: 0;">{{ dinheiro(m.valor_alvo) }}</dd></div>
+      </dl>
+      {{ progresso(m.pct, 'Progresso da meta ' ~ m.objetivo, 'success' if m.pct >= 100 else 'primary', 'concluído') }}
+      <p class="muted" style="margin: var(--space-2) 0 var(--space-3);">Sugestão: {{ dinheiro(m.sugestao_mensal) }} por mês em {{ m.prazo_meses }} meses</p>
+      <div class="inline-actions">
+        {{ abrir_dialog('dlg-edit-meta', 'Editar', url_for('investments.edit_meta', id=m.id), 'btn-secondary btn-sm', {
+            'objetivo': m.objetivo, 'valor_alvo': m.valor_alvo|money_input, 'prazo_meses': m.prazo_meses
+          }) }}
+        {{ acao_confirmada(url_for('investments.delete_meta', id=m.id), 'Excluir', 'Excluir a meta "' ~ m.objetivo ~ '"? Os aportes vinculados continuam cadastrados.') }}
       </div>
-
-      <div class="progress-container">
-        <div class="progress-bar {% if m.pct >= 100 %}success{% else %}primary{% endif %}" style="width: {{ [m.pct, 100]|min }}%;"></div>
-      </div>
-
-      <div style="font-size: 12px; color: var(--color-ink-muted); margin-top: var(--space-2); margin-bottom: var(--space-3);">
-        Sugestão: {{ m.sugestao_mensal|brl }}/mês ({{ m.prazo_meses }} meses)
-      </div>
-
-      <div style="display: flex; gap: var(--space-2); margin-top: auto;">
-        <button type="button" class="btn btn-secondary btn-sm" onclick="openEditMeta('{{ m.id }}', '{{ m.objetivo }}', '{{ m.valor_alvo|money_input }}', '{{ m.prazo_meses }}')">
-          Editar
-        </button>
-        <form method="POST" action="{{ url_for('investments.delete_meta', id=m.id) }}" onsubmit="return confirm('Excluir esta meta?');" style="display: inline;">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button type="submit" class="btn btn-danger btn-sm">Excluir</button>
-        </form>
-      </div>
-    </div>
+    </article>
     {% endfor %}
   </div>
   {% else %}
-  <p style="color: var(--color-ink-muted); margin-bottom: 0;">Nenhuma meta patrimonial cadastrada.</p>
+    {{ vazio('Nenhuma meta cadastrada', 'Defina um objetivo, como reserva de emergência ou entrada de um imóvel, e acompanhe o progresso.', None, 'Criar meta', 'dlg-add-meta') }}
   {% endif %}
-</div>
+</section>
 
-<div class="panel">
+<section class="panel" aria-labelledby="carteira-titulo">
   <div class="panel-header">
     <div>
-      <h2 class="panel-title">Carteira de Ativos</h2>
-      <p class="panel-subtitle">Posição consolidada de investimentos ativos e marcação a mercado.</p>
+      <h2 id="carteira-titulo" class="panel-title">Carteira de ativos</h2>
+      <p class="panel-subtitle">Aportes debitam a conta de origem; resgates creditam a conta de destino.</p>
     </div>
-    <div>
-      <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('modal-add-investimento').style.display='flex'">
-        Novo Aporte
-      </button>
-    </div>
+    <button type="button" class="btn btn-primary btn-sm" data-open-dialog="dlg-add-investimento">Novo aporte</button>
   </div>
 
   {% if carteira_ativa %}
   <div class="table-responsive">
     <table class="data-table">
+      <caption class="visually-hidden">Ativos em carteira</caption>
       <thead>
         <tr>
-          <th>Data Aporte</th>
-          <th>Ativo</th>
-          <th>Tipo</th>
-          <th>Rentabilidade</th>
-          <th class="money">Aporte Inicial</th>
-          <th class="money">Valor Atual</th>
-          <th class="center">Meta</th>
-          <th class="center">Ações</th>
+          <th scope="col">Data do aporte</th>
+          <th scope="col">Ativo</th>
+          <th scope="col">Tipo</th>
+          <th scope="col">Taxa acordada</th>
+          <th scope="col">Conta</th>
+          <th scope="col" class="money">Aporte</th>
+          <th scope="col" class="money">Valor atual</th>
+          <th scope="col">Meta</th>
+          <th scope="col" class="center">Ações</th>
         </tr>
       </thead>
       <tbody>
         {% for inv in carteira_ativa %}
+        {% set conta_inv = contas_bancarias | selectattr('id', 'equalto', inv.conta_bancaria_id) | list %}
         <tr>
-          <td>{{ inv.data_aporte.strftime('%d/%m/%Y') }}</td>
+          <td class="num">{{ inv.data_aporte.strftime('%d/%m/%Y') }}</td>
           <td><strong>{{ inv.ativo }}</strong></td>
           <td>{{ inv.tipo }}</td>
-          <td>{{ inv.taxa_rendimento or '-' }}</td>
-          <td class="money">{{ inv.valor_aporte|brl }}</td>
-          <td class="money positive"><strong>{{ inv.valor_atual|brl }}</strong></td>
+          <td>{{ inv.taxa_rendimento or '—' }}</td>
+          <td>{{ conta_inv[0].nome if conta_inv else 'Sem conta' }}</td>
+          <td class="money">{{ dinheiro(inv.valor_aporte) }}</td>
+          <td class="money positive font-weight-bold">{{ dinheiro(inv.valor_atual) }}</td>
+          <td>{{ inv.meta.objetivo if inv.meta else '—' }}</td>
           <td class="center">
-            {% if inv.meta %}
-              <span class="badge badge-neutral">{{ inv.meta.objetivo }}</span>
-            {% else %}
-              -
-            {% endif %}
-          </td>
-          <td class="center">
-            <div style="display: inline-flex; gap: var(--space-2);">
-              <button type="button" class="btn btn-secondary btn-sm" onclick="openUpdateSaldo('{{ inv.id }}', '{{ inv.ativo }}', '{{ inv.valor_atual|money_input }}')">
-                Atualizar Saldo
-              </button>
-              <form method="POST" action="{{ url_for('investments.resgatar_investimento', id=inv.id) }}" onsubmit="return confirm('Deseja resgatar este investimento? O valor atual será lançado como receita no mês.');" style="display: inline;">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button type="submit" class="btn btn-secondary btn-sm">Resgatar</button>
-              </form>
-              <form method="POST" action="{{ url_for('investments.delete_investimento', id=inv.id) }}" onsubmit="return confirm('Deseja excluir este registro de investimento?');" style="display: inline;">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button type="submit" class="btn btn-danger btn-sm">Excluir</button>
-              </form>
+            <div class="inline-actions">
+              {{ abrir_dialog('dlg-saldo-investimento', 'Atualizar saldo', url_for('investments.update_investimento', id=inv.id), 'btn-secondary btn-sm', {
+                  'valor_atual': inv.valor_atual|money_input
+                }, {'saldo-ativo': 'Ativo: ' ~ inv.ativo}) }}
+              {{ acao_confirmada(url_for('investments.resgatar_investimento', id=inv.id), 'Resgatar', 'Resgatar "' ~ inv.ativo ~ '"? O valor atual entra como receita na conta de destino.', 'btn-secondary btn-sm') }}
+              {{ acao_confirmada(url_for('investments.delete_investimento', id=inv.id), 'Excluir', 'Excluir o registro de "' ~ inv.ativo ~ '"? O saldo da conta não é estornado.') }}
             </div>
           </td>
         </tr>
@@ -123,182 +90,100 @@
     </table>
   </div>
   {% else %}
-  <p style="color: var(--color-ink-muted); margin-bottom: 0;">Nenhum ativo de investimento ativo cadastrado.</p>
+    {{ vazio('Nenhum ativo em carteira', 'Registre um aporte para acompanhar a posição e vincular o investimento a uma meta.', None, 'Registrar aporte', 'dlg-add-investimento') }}
   {% endif %}
-</div>
+</section>
 
-<!-- Modal Adicionar Meta -->
-<div id="modal-add-meta" class="modal-backdrop" style="display: none;">
-  <div class="modal-dialog">
-    <div class="modal-header">
-      <h3 class="panel-title">Cadastrar Meta Patrimonial</h3>
-      <button type="button" class="btn-close" onclick="document.getElementById('modal-add-meta').style.display='none'" aria-label="Fechar">&times;</button>
-    </div>
-    <form method="POST" action="{{ url_for('investments.add_meta') }}">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-      <div class="form-group">
-        <label for="meta-obj" class="form-label">Objetivo da Meta</label>
-        <input type="text" id="meta-obj" name="objetivo" class="form-control" placeholder="Ex: Reserva de Emergência, Aposentadoria, Casa Própria" required>
-      </div>
-
-      <div class="form-grid">
-        <div class="form-group">
-          <label for="meta-val" class="form-label">Valor Alvo (R$)</label>
-          <input type="text" id="meta-val" name="valor_alvo" class="form-control" placeholder="0,00" required>
-        </div>
-        <div class="form-group">
-          <label for="meta-prazo" class="form-label">Prazo Estimado (meses)</label>
-          <input type="number" id="meta-prazo" name="prazo_meses" class="form-control" min="1" max="600" value="12" required>
-        </div>
-      </div>
-
-      <div class="form-actions">
-        <button type="button" class="btn btn-secondary" onclick="document.getElementById('modal-add-meta').style.display='none'">Cancelar</button>
-        <button type="submit" class="btn btn-primary">Salvar Meta</button>
-      </div>
-    </form>
+{% call dialogo('dlg-add-meta', 'Nova meta patrimonial', url_for('investments.add_meta'), 'Salvar meta') %}
+  <div class="form-group">
+    <label for="meta-obj">Objetivo</label>
+    <input type="text" id="meta-obj" name="objetivo" class="form-control" placeholder="Ex: Reserva de emergência, entrada do imóvel" required>
   </div>
-</div>
-
-<!-- Modal Editar Meta -->
-<div id="modal-edit-meta" class="modal-backdrop" style="display: none;">
-  <div class="modal-dialog">
-    <div class="modal-header">
-      <h3 class="panel-title">Editar Meta Patrimonial</h3>
-      <button type="button" class="btn-close" onclick="document.getElementById('modal-edit-meta').style.display='none'" aria-label="Fechar">&times;</button>
+  <div class="form-grid">
+    <div class="form-group">
+      <label for="meta-val">Valor alvo (R$)</label>
+      <input type="text" id="meta-val" name="valor_alvo" class="form-control" inputmode="decimal" placeholder="0,00" required>
     </div>
-    <form id="form-edit-meta" method="POST" action="">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-      <div class="form-group">
-        <label for="edit-meta-obj" class="form-label">Objetivo da Meta</label>
-        <input type="text" id="edit-meta-obj" name="objetivo" class="form-control" required>
-      </div>
-
-      <div class="form-grid">
-        <div class="form-group">
-          <label for="edit-meta-val" class="form-label">Valor Alvo (R$)</label>
-          <input type="text" id="edit-meta-val" name="valor_alvo" class="form-control" required>
-        </div>
-        <div class="form-group">
-          <label for="edit-meta-prazo" class="form-label">Prazo (meses)</label>
-          <input type="number" id="edit-meta-prazo" name="prazo_meses" class="form-control" min="1" max="600" required>
-        </div>
-      </div>
-
-      <div class="form-actions">
-        <button type="button" class="btn btn-secondary" onclick="document.getElementById('modal-edit-meta').style.display='none'">Cancelar</button>
-        <button type="submit" class="btn btn-primary">Salvar Alterações</button>
-      </div>
-    </form>
-  </div>
-</div>
-
-<!-- Modal Adicionar Investimento -->
-<div id="modal-add-investimento" class="modal-backdrop" style="display: none;">
-  <div class="modal-dialog">
-    <div class="modal-header">
-      <h3 class="panel-title">Cadastrar Aporte em Investimento</h3>
-      <button type="button" class="btn-close" onclick="document.getElementById('modal-add-investimento').style.display='none'" aria-label="Fechar">&times;</button>
+    <div class="form-group">
+      <label for="meta-prazo">Prazo (meses)</label>
+      <input type="number" id="meta-prazo" name="prazo_meses" class="form-control" min="1" max="600" value="12" required>
     </div>
-    <form method="POST" action="{{ url_for('investments.add_investimento') }}">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-      <div class="form-grid">
-        <div class="form-group">
-          <label for="inv-ativo" class="form-label">Código / Nome do Ativo</label>
-          <input type="text" id="inv-ativo" name="ativo" class="form-control" placeholder="Ex: Tesouro Selic 2029, CDB 110%, BOVA11" required>
-        </div>
-        <div class="form-group">
-          <label for="inv-tipo" class="form-label">Tipo de Ativo</label>
-          <select id="inv-tipo" name="tipo" class="form-control">
-            <option value="Renda Fixa">Renda Fixa</option>
-            <option value="Tesouro Direto">Tesouro Direto</option>
-            <option value="Ações">Ações</option>
-            <option value="Fundos Imobiliários">Fundos Imobiliários</option>
-            <option value="Cripto">Cripto</option>
-            <option value="Outros">Outros</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="form-grid">
-        <div class="form-group">
-          <label for="inv-val" class="form-label">Valor do Aporte (R$)</label>
-          <input type="text" id="inv-val" name="valor_aporte" class="form-control" placeholder="0,00" required>
-        </div>
-        <div class="form-group">
-          <label for="inv-data" class="form-label">Data do Aporte</label>
-          <input type="date" id="inv-data" name="data_aporte" class="form-control" value="{{ hoje }}" required>
-        </div>
-      </div>
-
-      <div class="form-grid">
-        <div class="form-group">
-          <label for="inv-taxa" class="form-label">Taxa / Rendimento Acordado</label>
-          <input type="text" id="inv-taxa" name="taxa_rendimento" class="form-control" placeholder="Ex: 100% CDI, IPCA + 6%">
-        </div>
-        <div class="form-group">
-          <label for="inv-meta" class="form-label">Vincular à Meta (opcional)</label>
-          <select id="inv-meta" name="meta_id" class="form-control">
-            <option value="">Sem vínculo</option>
-            {% for m in metas %}
-            <option value="{{ m.id }}">{{ m.objetivo }}</option>
-            {% endfor %}
-          </select>
-        </div>
-      </div>
-
-      <div class="form-actions">
-        <button type="button" class="btn btn-secondary" onclick="document.getElementById('modal-add-investimento').style.display='none'">Cancelar</button>
-        <button type="submit" class="btn btn-primary">Registrar Aporte</button>
-      </div>
-    </form>
   </div>
-</div>
+{% endcall %}
 
-<!-- Modal Atualizar Saldo Investimento -->
-<div id="modal-update-saldo" class="modal-backdrop" style="display: none;">
-  <div class="modal-dialog">
-    <div class="modal-header">
-      <h3 class="panel-title">Atualizar Saldo do Ativo</h3>
-      <button type="button" class="btn-close" onclick="document.getElementById('modal-update-saldo').style.display='none'" aria-label="Fechar">&times;</button>
+{% call dialogo('dlg-edit-meta', 'Editar meta patrimonial', '', 'Salvar alterações') %}
+  <div class="form-group">
+    <label for="edit-meta-obj">Objetivo</label>
+    <input type="text" id="edit-meta-obj" name="objetivo" class="form-control" required>
+  </div>
+  <div class="form-grid">
+    <div class="form-group">
+      <label for="edit-meta-val">Valor alvo (R$)</label>
+      <input type="text" id="edit-meta-val" name="valor_alvo" class="form-control" inputmode="decimal" required>
     </div>
-    <form id="form-update-saldo" method="POST" action="">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-      <div class="form-group">
-        <p id="label-update-ativo" class="form-label" style="font-weight: 600; color: var(--color-ink);"></p>
-        <div class="form-group">
-          <label for="update-saldo-val" class="form-label">Novo Saldo Atual (R$)</label>
-          <input type="text" id="update-saldo-val" name="valor_atual" class="form-control" required>
-        </div>
-      </div>
-
-      <div class="form-actions">
-        <button type="button" class="btn btn-secondary" onclick="document.getElementById('modal-update-saldo').style.display='none'">Cancelar</button>
-        <button type="submit" class="btn btn-primary">Atualizar Saldo</button>
-      </div>
-    </form>
+    <div class="form-group">
+      <label for="edit-meta-prazo">Prazo (meses)</label>
+      <input type="number" id="edit-meta-prazo" name="prazo_meses" class="form-control" min="1" max="600" required>
+    </div>
   </div>
-</div>
+{% endcall %}
 
-<script>
-function openEditMeta(id, obj, val, prazo) {
-  const form = document.getElementById('form-edit-meta');
-  form.action = '/meta/' + id + '/edit';
-  document.getElementById('edit-meta-obj').value = obj;
-  document.getElementById('edit-meta-val').value = val;
-  document.getElementById('edit-meta-prazo').value = prazo;
-  document.getElementById('modal-edit-meta').style.display = 'flex';
-}
+{% call dialogo('dlg-add-investimento', 'Registrar aporte', url_for('investments.add_investimento'), 'Registrar aporte') %}
+  <div class="form-grid">
+    <div class="form-group">
+      <label for="inv-ativo">Código ou nome do ativo</label>
+      <input type="text" id="inv-ativo" name="ativo" class="form-control" placeholder="Ex: Tesouro Selic 2029, CDB 110%" required>
+    </div>
+    <div class="form-group">
+      <label for="inv-tipo">Tipo de ativo</label>
+      <select id="inv-tipo" name="tipo" class="form-control">
+        <option value="Renda Fixa">Renda fixa</option>
+        <option value="Tesouro Direto">Tesouro Direto</option>
+        <option value="Ações">Ações</option>
+        <option value="Fundos Imobiliários">Fundos imobiliários</option>
+        <option value="Cripto">Cripto</option>
+        <option value="Outros">Outros</option>
+      </select>
+    </div>
+  </div>
+  <div class="form-grid">
+    <div class="form-group">
+      <label for="inv-val">Valor do aporte (R$)</label>
+      <input type="text" id="inv-val" name="valor_aporte" class="form-control" inputmode="decimal" placeholder="0,00" required>
+    </div>
+    <div class="form-group">
+      <label for="inv-data">Data do aporte</label>
+      <input type="date" id="inv-data" name="data_aporte" class="form-control" value="{{ hoje }}" required>
+    </div>
+  </div>
+  <div class="form-group">
+    <label for="inv-conta">Conta de origem/destino</label>
+    <select id="inv-conta" name="conta_bancaria_id" class="form-control">
+      {{ opcoes_contas(contas_bancarias, 'Sem conta vinculada') }}
+    </select>
+    <span class="field-hint">O aporte debita esta conta e o resgate credita esta conta.</span>
+  </div>
+  <div class="form-grid">
+    <div class="form-group">
+      <label for="inv-taxa">Taxa ou rendimento acordado</label>
+      <input type="text" id="inv-taxa" name="taxa_rendimento" class="form-control" placeholder="Ex: 100% CDI, IPCA + 6%">
+    </div>
+    <div class="form-group">
+      <label for="inv-meta">Vincular à meta (opcional)</label>
+      <select id="inv-meta" name="meta_id" class="form-control">
+        <option value="">Sem vínculo</option>
+        {% for m in metas %}
+        <option value="{{ m.id }}">{{ m.objetivo }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </div>
+{% endcall %}
 
-function openUpdateSaldo(id, ativo, valAtual) {
-  const form = document.getElementById('form-update-saldo');
-  form.action = '/investimento/' + id + '/update';
-  document.getElementById('label-update-ativo').innerText = 'Ativo: ' + ativo;
-  document.getElementById('update-saldo-val').value = valAtual;
-  document.getElementById('modal-update-saldo').style.display = 'flex';
-}
-</script>
+{% call dialogo('dlg-saldo-investimento', 'Atualizar saldo do ativo', '', 'Atualizar saldo') %}
+  <p id="saldo-ativo" class="muted"></p>
+  <div class="form-group">
+    <label for="update-saldo-val">Novo saldo atual (R$)</label>
+    <input type="text" id="update-saldo-val" name="valor_atual" class="form-control" inputmode="decimal" required>
+  </div>
+{% endcall %}

@@ -1,0 +1,156 @@
+{% from '_macros.html' import dinheiro, cor_valor %}
+
+<section aria-labelledby="proj-kpi-titulo">
+  <h2 id="proj-kpi-titulo" class="panel-title" style="margin-bottom: var(--space-3);">Resumo da projeção</h2>
+  <div class="kpi-grid">
+    <div class="stat-card">
+      <span class="stat-label">Saldo inicial atual</span>
+      <span class="stat-value money {{ cor_valor(projecao.saldo_inicial_total) }}">{{ dinheiro(projecao.saldo_inicial_total) }}</span>
+      <span class="stat-subtext">Disponível no início do ciclo</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Saldo projetado em 90 dias</span>
+      <span class="stat-value money {{ cor_valor(projecao.saldo_final_90d) }}">{{ dinheiro(projecao.saldo_final_90d) }}</span>
+      <span class="stat-subtext">Posição estimada ao fim de três meses</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Saldo mínimo previsto</span>
+      <span class="stat-value money {{ cor_valor(projecao.saldo_minimo_90d) }}">{{ dinheiro(projecao.saldo_minimo_90d) }}</span>
+      <span class="stat-subtext">Ponto de maior pressão no caixa</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Diagnóstico</span>
+      <span>
+        {% if projecao.status_geral == 'saudavel' %}
+        <span class="badge badge-paid">Fluxo saudável</span>
+        {% elif projecao.status_geral == 'alerta' %}
+        <span class="badge badge-pending">Atenção à margem</span>
+        {% else %}
+        <span class="badge badge-overdue">Risco de saldo negativo</span>
+        {% endif %}
+      </span>
+      <span class="stat-subtext">
+        {% if projecao.status_geral == 'saudavel' %}Previsão de superávit contínuo.{% elif projecao.status_geral == 'alerta' %}Reserva próxima do limite.{% else %}Saldo negativo projetado no período.{% endif %}
+      </span>
+    </div>
+  </div>
+</section>
+
+{% if is_simulacao %}
+<section class="card" aria-labelledby="sim-ativa-titulo" style="border-left: 4px solid var(--color-accent);">
+  <div class="row" style="justify-content: space-between;">
+    <div style="min-width: 0;">
+      <h2 id="sim-ativa-titulo" class="panel-title" style="font-size: 1rem;">Simulação aplicada: compra de {{ dinheiro(sim_valor) }} em {{ sim_parcelas }}x</h2>
+      <p class="muted" style="margin: 0;">
+        Impacto mensal: <strong class="money">{{ dinheiro(-(sim_valor / sim_parcelas)) }}</strong> a partir de {{ sim_mes_inicio }}/{{ sim_ano_inicio }}.
+        Diferença no saldo em 90 dias: <strong class="money negative">{{ dinheiro(-((projecao_base.saldo_final_90d - projecao.saldo_final_90d)|abs)) }}</strong>.
+      </p>
+    </div>
+    <a href="{{ url_for('dashboard.dashboard', tab='tab-projecao') }}" class="btn btn-sm btn-secondary">Limpar simulação</a>
+  </div>
+</section>
+{% endif %}
+
+<section aria-labelledby="proj-meses-titulo">
+  <h2 id="proj-meses-titulo" class="panel-title" style="margin-bottom: var(--space-3);">Evolução mensal do caixa</h2>
+  <div class="grid-cards">
+    {% for m in projecao.meses %}
+    <article class="card" style="border-top: 4px solid {% if m.status == 'saudavel' %}var(--color-positive){% elif m.status == 'alerta' %}var(--color-warning){% else %}var(--color-negative){% endif %}; margin-bottom: 0;">
+      <div class="row" style="justify-content: space-between; margin-bottom: var(--space-3);">
+        <h3 style="margin: 0;">{{ m.nome_mes }}</h3>
+        <span class="badge {% if m.status == 'saudavel' %}badge-paid{% elif m.status == 'alerta' %}badge-pending{% else %}badge-overdue{% endif %}">{{ m.status_label }}</span>
+      </div>
+      <dl class="stack" style="margin: 0; gap: var(--space-2);">
+        <div class="row" style="justify-content: space-between;"><dt class="muted">Saldo inicial</dt><dd class="money" style="margin: 0;">{{ dinheiro(m.saldo_inicial) }}</dd></div>
+        <div class="row" style="justify-content: space-between;"><dt class="muted">Receita estimada</dt><dd class="money positive" style="margin: 0;">{{ dinheiro(m.receita_projetada, sinal=True) }}</dd></div>
+        <div class="row" style="justify-content: space-between;"><dt class="muted">Contas agendadas</dt><dd class="money negative" style="margin: 0;">{{ dinheiro(-(m.contas_agendadas|abs)) }}</dd></div>
+        <div class="row" style="justify-content: space-between;"><dt class="muted">Faturas de cartão</dt><dd class="money negative" style="margin: 0;">{{ dinheiro(-(m.fatura_cartao|abs)) }}</dd></div>
+        {% if m.despesa_simulada and m.despesa_simulada > 0 %}
+        <div class="row" style="justify-content: space-between;"><dt class="warning">Simulação de compra</dt><dd class="money negative" style="margin: 0;">{{ dinheiro(-(m.despesa_simulada|abs)) }}</dd></div>
+        {% endif %}
+      </dl>
+      <div style="border-top: 1px solid var(--color-card-border); margin-top: var(--space-3); padding-top: var(--space-3);">
+        <div class="row" style="justify-content: space-between;">
+          <span class="muted">Saldo final previsto</span>
+          <strong class="money {{ cor_valor(m.saldo_final) }}" style="font-size: 1.125rem;">{{ dinheiro(m.saldo_final) }}</strong>
+        </div>
+        <p class="muted" style="margin: var(--space-1) 0 0;">{{ m.status_desc }}</p>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="panel" aria-labelledby="sim-titulo">
+  <div style="margin-bottom: var(--space-4);">
+    <h2 id="sim-titulo" class="panel-title">Simulador de compra</h2>
+    <p class="panel-subtitle">Veja se o caixa comporta uma compra antes de fazê-la.</p>
+  </div>
+  <form method="POST" action="{{ url_for('projection.view_projecao') }}" class="form-grid" style="align-items: end;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="form-group">
+      <label for="sim_valor">Valor da compra (R$)</label>
+      <input type="text" id="sim_valor" name="sim_valor" class="form-control" inputmode="decimal" placeholder="Ex: 1.200,00" value="{% if sim_valor and sim_valor > 0 %}{{ sim_valor|money_input }}{% endif %}" required>
+    </div>
+
+    <div class="form-group">
+      <label for="sim_parcelas">Parcelas</label>
+      <select id="sim_parcelas" name="sim_parcelas" class="form-control" required>
+        {% for p in [1, 2, 3, 4, 5, 6, 10, 12] %}
+        <option value="{{ p }}" {% if sim_parcelas == p %}selected{% endif %}>{{ 'À vista (1x)' if p == 1 else p ~ 'x sem juros' }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="sim_mes_inicio">Mês de início</label>
+      <select id="sim_mes_inicio" name="sim_mes_inicio" class="form-control" required>
+        {% for m in projecao_base.meses %}
+        <option value="{{ m.mes }}" {% if m.mes == sim_mes_inicio %}selected{% endif %}>{{ m.nome_mes }}</option>
+        {% endfor %}
+      </select>
+      <input type="hidden" name="sim_ano_inicio" value="{{ projecao_base.meses[0].ano }}">
+    </div>
+
+    <div class="form-group">
+      <button type="submit" class="btn btn-primary">Simular impacto</button>
+    </div>
+  </form>
+</section>
+
+<section class="panel" aria-labelledby="proj-tabela-titulo">
+  <div style="margin-bottom: var(--space-4);">
+    <h2 id="proj-tabela-titulo" class="panel-title">Detalhamento do período</h2>
+    <p class="panel-subtitle">Receitas, saídas e resultado líquido por mês.</p>
+  </div>
+  <div class="table-responsive">
+    <table class="table">
+      <caption class="visually-hidden">Projeção mensal de caixa</caption>
+      <thead>
+        <tr>
+          <th scope="col">Competência</th>
+          <th scope="col" class="money">Saldo inicial</th>
+          <th scope="col" class="money">Entradas previstas</th>
+          <th scope="col" class="money">Saídas totais</th>
+          <th scope="col" class="money">Resultado líquido</th>
+          <th scope="col" class="money">Saldo final</th>
+          <th scope="col" class="center">Diagnóstico</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in projecao.meses %}
+        <tr>
+          <th scope="row">{{ m.nome_mes }}</th>
+          <td class="money">{{ dinheiro(m.saldo_inicial) }}</td>
+          <td class="money positive">{{ dinheiro(m.receita_projetada, sinal=True) }}</td>
+          <td class="money negative">{{ dinheiro(-(m.total_saidas|abs)) }}</td>
+          <td class="money {{ cor_valor(m.resultado_liquido) }}">{{ dinheiro(m.resultado_liquido, sinal=True) }}</td>
+          <td class="money font-weight-bold {{ cor_valor(m.saldo_final) }}">{{ dinheiro(m.saldo_final) }}</td>
+          <td class="center"><span class="badge {% if m.status == 'saudavel' %}badge-paid{% elif m.status == 'alerta' %}badge-pending{% else %}badge-overdue{% endif %}">{{ m.status_label }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>

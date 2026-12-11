@@ -1,49 +1,39 @@
-<link rel="stylesheet" href="../../static/css/style.css">
+{% from '_macros.html' import dinheiro, dialogo, abrir_dialog, vazio, opcoes_categorias, acao_confirmada, progresso, parcelas %}
 
-<div class="summary-grid">
+<section aria-labelledby="cartoes-resumo-titulo">
+  <h2 id="cartoes-resumo-titulo" class="panel-title" style="margin-bottom: var(--space-3);">Limites e faturas</h2>
   {% if cartoes_info %}
+  <div class="grid-cards">
     {% for c in cartoes_info %}
-    <div class="summary-card">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-2);">
-        <span class="summary-label" style="font-weight: 700; color: var(--color-ink);">{{ c.nome }}</span>
+    <article class="card" style="margin-bottom: 0;">
+      <div class="row" style="justify-content: space-between; margin-bottom: var(--space-3);">
+        <h3 style="margin: 0;">{{ c.nome }}</h3>
         <span class="badge badge-neutral">{{ c.pct }}% usado</span>
       </div>
-      <div style="margin-bottom: var(--space-3);">
-        <div style="display: flex; justify-content: space-between; font-size: 13px; margin-bottom: var(--space-1);">
-          <span style="color: var(--color-ink-muted);">Limite Utilizado:</span>
-          <span class="badge-val" style="font-weight: 600; color: var(--color-negative);">{{ c.uso|brl }}</span>
-        </div>
-        <div style="display: flex; justify-content: space-between; font-size: 13px;">
-          <span style="color: var(--color-ink-muted);">Disponível:</span>
-          <span class="badge-val" style="font-weight: 600; color: var(--color-positive);">{{ c.disponivel|brl }}</span>
-        </div>
-      </div>
-      <div class="progress-container">
-        <div class="progress-bar {% if c.pct >= 90 %}danger{% elif c.pct >= 70 %}warning{% else %}success{% endif %}" style="width: {{ [c.pct, 100]|min }}%;"></div>
-      </div>
-      <span class="summary-footer">Limite total concedido: {{ c.limite|brl }}</span>
-    </div>
+      <dl class="stack" style="margin: 0 0 var(--space-3); gap: var(--space-1);">
+        <div class="row" style="justify-content: space-between;"><dt class="muted">Limite utilizado</dt><dd class="money negative" style="margin: 0;">{{ dinheiro(-(c.uso|abs)) }}</dd></div>
+        <div class="row" style="justify-content: space-between;"><dt class="muted">Disponível</dt><dd class="money positive" style="margin: 0;">{{ dinheiro(c.disponivel) }}</dd></div>
+      </dl>
+      {{ progresso(c.pct, 'Limite utilizado de ' ~ c.nome) }}
+      <p class="muted" style="margin: var(--space-2) 0 0;">Limite total: {{ dinheiro(c.limite) }}</p>
+    </article>
     {% endfor %}
+  </div>
   {% else %}
-    <div class="summary-card" style="grid-column: 1 / -1;">
-      <p style="color: var(--color-ink-muted); margin-bottom: var(--space-3);">Nenhum cartão de crédito cadastrado.</p>
-      <a href="{{ url_for('cards.meus_cartoes') }}" class="btn btn-secondary btn-sm" style="width: fit-content;">Cadastrar Cartão</a>
-    </div>
+    {{ vazio('Nenhum cartão cadastrado', 'Cadastre seus cartões com limite e dias de fechamento para acompanhar as faturas.', url_for('cards.meus_cartoes'), 'Cadastrar cartão') }}
   {% endif %}
-</div>
+</section>
 
-<div class="panel">
+<section class="panel" aria-labelledby="lanc-cartao-titulo">
   <div class="panel-header">
     <div>
-      <h2 class="panel-title">Lançamentos de Cartão</h2>
-      <p class="panel-subtitle">Compras à vista e parceladas distribuídas nas faturas do período.</p>
+      <h2 id="lanc-cartao-titulo" class="panel-title">Lançamentos de cartão</h2>
+      <p class="panel-subtitle">Compras à vista e parceladas distribuídas nas faturas.</p>
     </div>
-    <div style="display: flex; gap: var(--space-2);">
-      <a href="{{ url_for('cards.meus_cartoes') }}" class="btn btn-secondary btn-sm">Meus Cartões</a>
+    <div class="inline-actions">
+      <a href="{{ url_for('cards.meus_cartoes') }}" class="btn btn-secondary btn-sm">Gerenciar cartões</a>
       {% if cartoes %}
-      <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('modal-add-despesa-cartao').style.display='flex'">
-        Nova Compra no Cartão
-      </button>
+      <button type="button" class="btn btn-primary btn-sm" data-open-dialog="dlg-add-cartao-despesa">Nova compra no cartão</button>
       {% endif %}
     </div>
   </div>
@@ -51,58 +41,46 @@
   {% if despesas_cartao %}
   <div class="table-responsive">
     <table class="data-table">
+      <caption class="visually-hidden">Lançamentos de cartão do período</caption>
       <thead>
         <tr>
-          <th>Data Compra</th>
-          <th>Cartão</th>
-          <th>Descrição</th>
-          <th>Categoria</th>
-          <th class="center">Parcela</th>
-          <th class="money">Valor</th>
-          <th class="center">Status</th>
-          <th class="center">Ações</th>
+          <th scope="col">Data da compra</th>
+          <th scope="col">Cartão</th>
+          <th scope="col">Descrição</th>
+          <th scope="col">Categoria</th>
+          <th scope="col" class="center">Parcela</th>
+          <th scope="col" class="money">Valor</th>
+          <th scope="col" class="center">Situação</th>
+          <th scope="col" class="center">Ações</th>
         </tr>
       </thead>
       <tbody>
         {% for dc in despesas_cartao %}
         <tr>
-          <td>{{ dc.data_compra.strftime('%d/%m/%Y') }}</td>
+          <td class="num">{{ dc.data_compra.strftime('%d/%m/%Y') }}</td>
           <td><strong>{{ dc.cartao.nome if dc.cartao else 'Cartão' }}</strong></td>
           <td>{{ dc.descricao }}</td>
           <td>{{ dc.categoria }}</td>
+          <td class="center">{% if dc.total_parcelas > 1 %}{{ dc.parcela_atual }} de {{ dc.total_parcelas }}{% else %}À vista{% endif %}</td>
+          <td class="money">{{ dinheiro(dc.valor) }}</td>
           <td class="center">
-            {% if dc.total_parcelas > 1 %}
-              {{ dc.parcela_atual }} de {{ dc.total_parcelas }}
-            {% else %}
-              À vista
-            {% endif %}
-          </td>
-          <td class="money">{{ dc.valor|brl }}</td>
-          <td class="center">
-            {% if dc.pago %}
-              <span class="badge badge-paid">Fatura Paga</span>
-            {% else %}
-              <span class="badge badge-pending">Pendente</span>
-            {% endif %}
+            {% if dc.pago %}<span class="badge badge-paid">Fatura paga</span>{% else %}<span class="badge badge-pending">Pendente</span>{% endif %}
           </td>
           <td class="center">
-            <div style="display: inline-flex; gap: var(--space-2);">
-              <form method="POST" action="{{ url_for('cards.toggle_despesa_cartao', id=dc.id) }}" style="display: inline;">
+            <div class="inline-actions">
+              <form method="POST" action="{{ url_for('cards.toggle_despesa_cartao', id=dc.id) }}" class="inline-form">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button type="submit" class="btn btn-sm {% if dc.pago %}btn-secondary{% else %}btn-primary{% endif %}" style="white-space: nowrap;">
-                  {{ 'Reabrir' if dc.pago else 'Pagar' }}
-                </button>
+                <button type="submit" class="btn btn-sm {% if dc.pago %}btn-secondary{% else %}btn-primary{% endif %}">{{ 'Reabrir' if dc.pago else 'Pagar' }}</button>
               </form>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="openEditDespesaCartao('{{ dc.id }}', '{{ dc.descricao }}', '{{ dc.categoria }}', '{{ dc.valor|money_input }}')">
-                Editar
-              </button>
-              <form method="POST" action="{{ url_for('cards.delete_despesa_cartao', id=dc.id) }}" onsubmit="return confirm('Deseja excluir este lançamento?');" style="display: inline;">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                {% if dc.grupo_id %}
-                <input type="hidden" name="deletar_tudo" value="nao">
-                {% endif %}
-                <button type="submit" class="btn btn-danger btn-sm">Excluir</button>
-              </form>
+              {{ abrir_dialog('dlg-edit-cartao-despesa', 'Editar', url_for('cards.edit_despesa_cartao', id=dc.id), 'btn-secondary btn-sm', {
+                  'descricao': dc.descricao, 'valor': dc.valor|money_input, 'categoria': dc.categoria
+                }) }}
+              {% if dc.grupo_id %}
+                {{ acao_confirmada(url_for('cards.delete_despesa_cartao', id=dc.id), 'Excluir', 'Excluir somente esta parcela de "' ~ dc.descricao ~ '"?', 'btn-danger btn-sm', {'deletar_tudo': 'nao'}) }}
+                {{ acao_confirmada(url_for('cards.delete_despesa_cartao', id=dc.id), 'Excluir compra', 'Excluir TODAS as parcelas de "' ~ dc.descricao ~ '"? Esta ação não pode ser desfeita.', 'btn-outline-danger btn-sm', {'deletar_tudo': 'sim'}) }}
+              {% else %}
+                {{ acao_confirmada(url_for('cards.delete_despesa_cartao', id=dc.id), 'Excluir', 'Excluir o lançamento "' ~ dc.descricao ~ '"? Esta ação não pode ser desfeita.') }}
+              {% endif %}
             </div>
           </td>
         </tr>
@@ -111,128 +89,68 @@
     </table>
   </div>
   {% else %}
-  <p style="color: var(--color-ink-muted); margin-bottom: 0;">Nenhuma despesa de cartão de crédito registrada para este período.</p>
+    {{ vazio('Nenhuma compra no cartão neste período', 'Lance compras à vista ou parceladas para que entrem na fatura certa.', None, 'Lançar compra no cartão', 'dlg-add-cartao-despesa') if cartoes else vazio('Nenhuma compra no cartão neste período', 'Cadastre um cartão antes de lançar compras.', url_for('cards.meus_cartoes'), 'Cadastrar cartão') }}
   {% endif %}
-</div>
+</section>
 
-<!-- Modal Adicionar Despesa no Cartão -->
 {% if cartoes %}
-<div id="modal-add-despesa-cartao" class="modal-backdrop" style="display: none;">
-  <div class="modal-dialog">
-    <div class="modal-header">
-      <h3 class="panel-title">Nova Despesa no Cartão</h3>
-      <button type="button" class="btn-close" onclick="document.getElementById('modal-add-despesa-cartao').style.display='none'" aria-label="Fechar">&times;</button>
-    </div>
-    <form method="POST" action="{{ url_for('cards.add_despesa_cartao') }}">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-      <div class="form-group">
-        <label for="dc-cartao" class="form-label">Selecione o Cartão</label>
-        <select id="dc-cartao" name="cartao_id" class="form-control" required>
-          {% for c in cartoes %}
-          <option value="{{ c.id }}">{{ c.nome }} (Fecha dia {{ c.dia_fechamento }})</option>
-          {% endfor %}
-        </select>
-      </div>
-
-      <div class="form-group">
-        <label for="dc-desc" class="form-label">Descrição da Compra</label>
-        <input type="text" id="dc-desc" name="descricao" class="form-control" placeholder="Ex: Supermercado, Eletrônico" required>
-      </div>
-
-      <div class="form-group">
-        <label for="dc-resp" class="form-label">Responsável (opcional)</label>
-        <input type="text" id="dc-resp" name="responsavel" class="form-control" placeholder="Ex: Felipe">
-      </div>
-
-      <div class="form-grid">
-        <div class="form-group">
-          <label for="dc-val" class="form-label">Valor Total da Compra (R$)</label>
-          <input type="text" id="dc-val" name="valor" class="form-control" placeholder="0,00" required>
-        </div>
-        <div class="form-group">
-          <label for="dc-data" class="form-label">Data da Compra</label>
-          <input type="date" id="dc-data" name="data_compra" class="form-control" value="{{ hoje }}" required>
-        </div>
-      </div>
-
-      <div class="form-grid">
-        <div class="form-group">
-          <label for="dc-cat" class="form-label">Categoria</label>
-          <select id="dc-cat" name="categoria" class="form-control">
-            {% if categorias_despesa %}
-              {% for cat in categorias_despesa %}
-              <option value="{{ cat.nome }}">{{ cat.nome }}</option>
-              {% endfor %}
-            {% else %}
-              <option value="Outros">Outros</option>
-            {% endif %}
-          </select>
-        </div>
-        <div class="form-group">
-          <label for="dc-parc" class="form-label">Quantidade de Parcelas</label>
-          <input type="number" id="dc-parc" name="total_parcelas" class="form-control" min="1" max="48" value="1" required>
-        </div>
-      </div>
-
-      <div class="form-actions">
-        <button type="button" class="btn btn-secondary" onclick="document.getElementById('modal-add-despesa-cartao').style.display='none'">Cancelar</button>
-        <button type="submit" class="btn btn-primary">Registrar Despesa</button>
-      </div>
-    </form>
+{% call dialogo('dlg-add-cartao-despesa', 'Nova compra no cartão', url_for('cards.add_despesa_cartao'), 'Registrar compra') %}
+  <div class="form-group">
+    <label for="dc-cartao">Cartão</label>
+    <select id="dc-cartao" name="cartao_id" class="form-control" required>
+      {% for c in cartoes %}
+      <option value="{{ c.id }}">{{ c.nome }} (fecha dia {{ c.dia_fechamento }})</option>
+      {% endfor %}
+    </select>
   </div>
-</div>
+  <div class="form-group">
+    <label for="dc-desc">Descrição da compra</label>
+    <input type="text" id="dc-desc" name="descricao" class="form-control" placeholder="Ex: Supermercado, eletrônico" required>
+  </div>
+  <div class="form-grid">
+    <div class="form-group">
+      <label for="dc-val">Valor total (R$)</label>
+      <input type="text" id="dc-val" name="valor" class="form-control" inputmode="decimal" placeholder="0,00" required>
+    </div>
+    <div class="form-group">
+      <label for="dc-data">Data da compra</label>
+      <input type="date" id="dc-data" name="data_compra" class="form-control" value="{{ hoje }}" required>
+    </div>
+  </div>
+  <div class="form-grid">
+    <div class="form-group">
+      <label for="dc-cat">Categoria</label>
+      <select id="dc-cat" name="categoria" class="form-control">
+        {{ opcoes_categorias(categorias_despesa, ['Outros']) }}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="dc-parc">Número de parcelas</label>
+      <input type="number" id="dc-parc" name="total_parcelas" class="form-control" min="1" max="48" value="1" required>
+    </div>
+  </div>
+  <div class="form-group">
+    <label for="dc-resp">Responsável (opcional)</label>
+    <input type="text" id="dc-resp" name="responsavel" class="form-control" placeholder="Ex: Felipe">
+  </div>
+{% endcall %}
 {% endif %}
 
-<!-- Modal Editar Despesa Cartão -->
-<div id="modal-edit-despesa-cartao" class="modal-backdrop" style="display: none;">
-  <div class="modal-dialog">
-    <div class="modal-header">
-      <h3 class="panel-title">Editar Lançamento do Cartão</h3>
-      <button type="button" class="btn-close" onclick="document.getElementById('modal-edit-despesa-cartao').style.display='none'" aria-label="Fechar">&times;</button>
-    </div>
-    <form id="form-edit-despesa-cartao" method="POST" action="">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-      <div class="form-group">
-        <label for="edit-dc-desc" class="form-label">Descrição</label>
-        <input type="text" id="edit-dc-desc" name="descricao" class="form-control" required>
-      </div>
-
-      <div class="form-grid">
-        <div class="form-group">
-          <label for="edit-dc-val" class="form-label">Valor (R$)</label>
-          <input type="text" id="edit-dc-val" name="valor" class="form-control" required>
-        </div>
-        <div class="form-group">
-          <label for="edit-dc-cat" class="form-label">Categoria</label>
-          <select id="edit-dc-cat" name="categoria" class="form-control">
-            {% if categorias_despesa %}
-              {% for cat in categorias_despesa %}
-              <option value="{{ cat.nome }}">{{ cat.nome }}</option>
-              {% endfor %}
-            {% else %}
-              <option value="Outros">Outros</option>
-            {% endif %}
-          </select>
-        </div>
-      </div>
-
-      <div class="form-actions">
-        <button type="button" class="btn btn-secondary" onclick="document.getElementById('modal-edit-despesa-cartao').style.display='none'">Cancelar</button>
-        <button type="submit" class="btn btn-primary">Salvar Alterações</button>
-      </div>
-    </form>
+{% call dialogo('dlg-edit-cartao-despesa', 'Editar lançamento do cartão', '', 'Salvar alterações') %}
+  <div class="form-group">
+    <label for="edit-dc-desc">Descrição</label>
+    <input type="text" id="edit-dc-desc" name="descricao" class="form-control" required>
   </div>
-</div>
-
-<script>
-function openEditDespesaCartao(id, desc, cat, val) {
-  const form = document.getElementById('form-edit-despesa-cartao');
-  form.action = '/cartao/despesa/' + id + '/edit';
-  document.getElementById('edit-dc-desc').value = desc;
-  document.getElementById('edit-dc-val').value = val;
-  document.getElementById('edit-dc-cat').value = cat;
-  document.getElementById('modal-edit-despesa-cartao').style.display = 'flex';
-}
-</script>
+  <div class="form-grid">
+    <div class="form-group">
+      <label for="edit-dc-val">Valor (R$)</label>
+      <input type="text" id="edit-dc-val" name="valor" class="form-control" inputmode="decimal" required>
+    </div>
+    <div class="form-group">
+      <label for="edit-dc-cat">Categoria</label>
+      <select id="edit-dc-cat" name="categoria" class="form-control">
+        {{ opcoes_categorias(categorias_despesa, ['Outros']) }}
+      </select>
+    </div>
+  </div>
+{% endcall %}

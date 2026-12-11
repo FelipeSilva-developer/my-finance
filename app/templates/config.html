@@ -1,88 +1,51 @@
 {% extends 'base.html' %}
+{% from '_macros.html' import dialogo, abrir_dialog, acao_confirmada, vazio %}
 
-{% block title %}Configurações do Sistema: My Finance{% endblock %}
-
-{% block extra_head %}
-<link rel="stylesheet" href="../static/css/style.css">
-{% endblock %}
+{% block title %}Administração: Contas em Dia{% endblock %}
 
 {% block content %}
-<div class="panel-header" style="margin-bottom: var(--space-5);">
+<div class="page-head">
   <div>
-    <h1 style="margin-bottom: var(--space-1);">Configurações Administrativas</h1>
-    <p style="color: var(--color-ink-muted); margin-bottom: 0;">Gestão de acessos de usuários, taxonomia de categorias e parâmetros globais.</p>
+    <h1>Administração</h1>
+    <p>Usuários, categorias e backup do banco de dados. Disponível somente para administradores.</p>
   </div>
-  <div>
-    <a href="{{ url_for('dashboard.dashboard') }}" class="btn btn-secondary">Voltar ao Painel</a>
-  </div>
+  <a href="{{ url_for('dashboard.dashboard') }}" class="btn btn-secondary">Voltar ao painel</a>
 </div>
 
-<div class="panel">
+<section class="panel" aria-labelledby="usuarios-titulo">
   <div class="panel-header">
-    <h2 class="panel-title">Gestão de Usuários</h2>
-  </div>
-
-  <div style="margin-bottom: var(--space-6); background-color: var(--color-paper-subtle); padding: var(--space-5); border-radius: var(--radius-md); border: 1px solid var(--color-card-border);">
-    <h3 style="font-size: 15px; margin-bottom: var(--space-3);">Adicionar Novo Usuário</h3>
-    <form method="POST" action="{{ url_for('admin.add_user') }}">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-      <div class="form-grid">
-        <div class="form-group">
-          <label for="u-nome" class="form-label">Nome de Usuário</label>
-          <input type="text" id="u-nome" name="username" class="form-control" placeholder="Ex: felipe" required>
-        </div>
-        <div class="form-group">
-          <label for="u-senha" class="form-label">Senha Inicial</label>
-          <input type="password" id="u-senha" name="senha" class="form-control" placeholder="Defina uma senha segura" required>
-        </div>
-        <div class="form-group" style="display: flex; align-items: center; gap: var(--space-2); margin-top: 26px;">
-          <input type="checkbox" id="u-admin" name="is_admin" value="sim">
-          <label for="u-admin" style="margin-bottom: 0; font-size: 13px; color: var(--color-ink);">Privilégios de Administrador</label>
-        </div>
-      </div>
-
-      <div class="form-actions" style="margin-top: var(--space-4);">
-        <button type="submit" class="btn btn-primary btn-sm">Criar Usuário</button>
-      </div>
-    </form>
+    <div>
+      <h2 id="usuarios-titulo" class="panel-title">Usuários</h2>
+      <p class="panel-subtitle">Acesso de cada pessoa ao sistema. Cada usuário vê apenas os próprios dados.</p>
+    </div>
+    <button type="button" class="btn btn-primary btn-sm" data-open-dialog="dlg-add-usuario">Novo usuário</button>
   </div>
 
   {% if usuarios %}
   <div class="table-responsive">
     <table class="data-table">
+      <caption class="visually-hidden">Usuários cadastrados</caption>
       <thead>
         <tr>
-          <th>ID</th>
-          <th>Usuário</th>
-          <th class="center">Função</th>
-          <th>Último Acesso</th>
-          <th class="center">Ações</th>
+          <th scope="col">ID</th>
+          <th scope="col">Usuário</th>
+          <th scope="col">Função</th>
+          <th scope="col">Último acesso</th>
+          <th scope="col" class="center">Ações</th>
         </tr>
       </thead>
       <tbody>
         {% for u in usuarios %}
         <tr>
-          <td>{{ u.id }}</td>
+          <td class="num">{{ u.id }}</td>
           <td><strong>{{ u.username }}</strong></td>
-          <td class="center">
-            {% if u.is_admin %}
-              <span class="badge badge-paid">Administrador</span>
-            {% else %}
-              <span class="badge badge-neutral">Usuário Padrão</span>
-            {% endif %}
-          </td>
+          <td>{% if u.is_admin %}<span class="badge badge-accent">Administrador</span>{% else %}<span class="badge badge-neutral">Usuário padrão</span>{% endif %}</td>
           <td>{{ u.last_login|datetime_br }}</td>
           <td class="center">
-            <div style="display: inline-flex; gap: var(--space-2);">
-              <button type="button" class="btn btn-secondary btn-sm" onclick="openResetPassword('{{ u.id }}', '{{ u.username }}')">
-                Alterar Senha
-              </button>
+            <div class="inline-actions">
+              {{ abrir_dialog('dlg-senha-usuario', 'Alterar senha', url_for('admin.edit_user', id=u.id), 'btn-secondary btn-sm', {}, {'senha-usuario-nome': 'Usuário: ' ~ u.username}) }}
               {% if u.id != session['user_id'] %}
-              <form method="POST" action="{{ url_for('admin.delete_user', id=u.id) }}" onsubmit="return confirm('Deseja excluir este usuário e seus registros?');" style="display: inline;">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button type="submit" class="btn btn-danger btn-sm">Excluir</button>
-              </form>
+                {{ acao_confirmada(url_for('admin.delete_user', id=u.id), 'Excluir', 'Excluir o usuário "' ~ u.username ~ '" e TODOS os seus registros? Esta ação não pode ser desfeita.') }}
               {% endif %}
             </div>
           </td>
@@ -92,139 +55,137 @@
     </table>
   </div>
   {% endif %}
-</div>
+</section>
 
-<div class="panel">
+<section class="panel" aria-labelledby="categorias-titulo">
   <div class="panel-header">
-    <h2 class="panel-title">Gestão de Categorias</h2>
-  </div>
-
-  <div style="margin-bottom: var(--space-6); background-color: var(--color-paper-subtle); padding: var(--space-5); border-radius: var(--radius-md); border: 1px solid var(--color-card-border);">
-    <h3 style="font-size: 15px; margin-bottom: var(--space-3);">Cadastrar Nova Categoria</h3>
-    <form method="POST" action="{{ url_for('admin.add_categoria') }}">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-      <div class="form-grid">
-        <div class="form-group">
-          <label for="cat-nome" class="form-label">Nome da Categoria</label>
-          <input type="text" id="cat-nome" name="nome" class="form-control" placeholder="Ex: Moradia, Farmácia, Bônus" required>
-        </div>
-        <div class="form-group">
-          <label for="cat-tipo" class="form-label">Tipo Principal</label>
-          <select id="cat-tipo" name="tipo" class="form-control" onchange="toggleMacroGrupo(this.value)">
-            <option value="despesa">Despesa</option>
-            <option value="receita">Receita</option>
-          </select>
-        </div>
-        <div id="wrap-macro-grupo" class="form-group">
-          <label for="cat-macro" class="form-label">Macro Grupo (Orçamento)</label>
-          <select id="cat-macro" name="macro_grupo" class="form-control">
-            <option value="essencial">Essencial (Necessidades)</option>
-            <option value="lazer">Lazer (Desejos)</option>
-            <option value="futuro">Futuro (Poupança/Investimento)</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="form-actions" style="margin-top: var(--space-4);">
-        <button type="submit" class="btn btn-primary btn-sm">Cadastrar Categoria</button>
-      </div>
-    </form>
-  </div>
-
-  <div class="form-grid">
     <div>
-      <h3 style="font-size: 15px; margin-bottom: var(--space-3);">Categorias de Despesas</h3>
+      <h2 id="categorias-titulo" class="panel-title">Categorias</h2>
+      <p class="panel-subtitle">Categorias usadas em contas, receitas, cartões e orçamentos.</p>
+    </div>
+    <button type="button" class="btn btn-primary btn-sm" data-open-dialog="dlg-add-categoria">Nova categoria</button>
+  </div>
+
+  <div class="grid-2" style="margin-bottom: 0;">
+    <div>
+      <h3 style="font-size: 1rem;">Despesas</h3>
+      {% if categorias_despesa %}
       <div class="table-responsive">
         <table class="data-table">
-          <thead>
-            <tr>
-              <th>Nome</th>
-              <th>Classificação</th>
-              <th class="center">Ação</th>
-            </tr>
-          </thead>
+          <caption class="visually-hidden">Categorias de despesa</caption>
+          <thead><tr><th scope="col">Nome</th><th scope="col">Grupo</th><th scope="col" class="center">Ação</th></tr></thead>
           <tbody>
             {% for c in categorias_despesa %}
             <tr>
               <td><strong>{{ c.nome }}</strong></td>
-              <td>{{ c.tipo.replace('despesa_', '').capitalize() }}</td>
-              <td class="center">
-                <form method="POST" action="{{ url_for('admin.delete_categoria', id=c.id) }}" onsubmit="return confirm('Excluir esta categoria?');" style="display: inline;">
-                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                  <button type="submit" class="btn btn-danger btn-sm">Excluir</button>
-                </form>
-              </td>
+              <td>{{ c.tipo.replace('despesa_', '')|capitalize }}</td>
+              <td class="center">{{ acao_confirmada(url_for('admin.delete_categoria', id=c.id), 'Excluir', 'Excluir a categoria "' ~ c.nome ~ '"?') }}</td>
             </tr>
             {% endfor %}
           </tbody>
         </table>
       </div>
+      {% else %}
+        <p class="muted">Nenhuma categoria de despesa.</p>
+      {% endif %}
     </div>
-
     <div>
-      <h3 style="font-size: 15px; margin-bottom: var(--space-3);">Categorias de Receitas</h3>
+      <h3 style="font-size: 1rem;">Receitas</h3>
+      {% if categorias_receita %}
       <div class="table-responsive">
         <table class="data-table">
-          <thead>
-            <tr>
-              <th>Nome</th>
-              <th class="center">Ação</th>
-            </tr>
-          </thead>
+          <caption class="visually-hidden">Categorias de receita</caption>
+          <thead><tr><th scope="col">Nome</th><th scope="col" class="center">Ação</th></tr></thead>
           <tbody>
             {% for c in categorias_receita %}
             <tr>
               <td><strong>{{ c.nome }}</strong></td>
-              <td class="center">
-                <form method="POST" action="{{ url_for('admin.delete_categoria', id=c.id) }}" onsubmit="return confirm('Excluir esta categoria?');" style="display: inline;">
-                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                  <button type="submit" class="btn btn-danger btn-sm">Excluir</button>
-                </form>
-              </td>
+              <td class="center">{{ acao_confirmada(url_for('admin.delete_categoria', id=c.id), 'Excluir', 'Excluir a categoria "' ~ c.nome ~ '"?') }}</td>
             </tr>
             {% endfor %}
           </tbody>
         </table>
       </div>
+      {% else %}
+        <p class="muted">Nenhuma categoria de receita.</p>
+      {% endif %}
     </div>
   </div>
-</div>
+</section>
 
-<!-- Modal Alterar Senha de Usuário -->
-<div id="modal-reset-pass" class="modal-backdrop" style="display: none;">
-  <div class="modal-dialog">
-    <div class="modal-header">
-      <h3 class="panel-title">Redefinir Senha de Usuário</h3>
-      <button type="button" class="btn-close" onclick="document.getElementById('modal-reset-pass').style.display='none'" aria-label="Fechar">&times;</button>
+<section class="panel" aria-labelledby="backup-titulo">
+  <div class="panel-header">
+    <div>
+      <h2 id="backup-titulo" class="panel-title">Backup e restauração do banco</h2>
+      <p class="panel-subtitle">Todos os dados ficam no arquivo SQLite do servidor. Faça backups periódicos.</p>
     </div>
-    <form id="form-reset-pass" method="POST" action="">
+  </div>
+
+  <div class="subpanel">
+    <h3 style="font-size: 1rem;">Baixar backup</h3>
+    <p class="muted">Baixa uma cópia do banco com verificação de integridade. Contém dados de todos os usuários.</p>
+    <a href="{{ url_for('backup.download_backup') }}" class="btn btn-primary btn-sm">Baixar backup (.db)</a>
+  </div>
+
+  <div class="subpanel" style="border-color: var(--color-negative);">
+    <h3 style="font-size: 1rem;">Restaurar backup</h3>
+    <p class="muted">Substitui TODOS os dados atuais pelo conteúdo do arquivo. Antes disso o sistema testa a integridade do arquivo e cria uma cópia de segurança (.bak). Use somente se tiver certeza.</p>
+    <form method="POST" action="{{ url_for('backup.restore_backup') }}" enctype="multipart/form-data"
+          data-confirm="Restaurar o backup substituirá TODOS os dados atuais do banco. Confirma a restauração?" data-confirm-label="Restaurar e substituir dados">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
       <div class="form-group">
-        <p id="reset-user-name" style="font-weight: 600; color: var(--color-ink); margin-bottom: var(--space-2);"></p>
-        <label for="reset-senha-input" class="form-label">Nova Senha</label>
-        <input type="password" id="reset-senha-input" name="senha" class="form-control" placeholder="Digite a nova senha" required>
+        <label for="backup_file">Arquivo de backup (.db, .sqlite ou .sqlite3)</label>
+        <input type="file" id="backup_file" name="backup_file" accept=".db,.sqlite,.sqlite3" required>
       </div>
-
-      <div class="form-actions">
-        <button type="button" class="btn btn-secondary" onclick="document.getElementById('modal-reset-pass').style.display='none'">Cancelar</button>
-        <button type="submit" class="btn btn-primary">Atualizar Senha</button>
-      </div>
+      <button type="submit" class="btn btn-danger">Restaurar e substituir dados</button>
     </form>
   </div>
-</div>
+</section>
 
-<script>
-function toggleMacroGrupo(tipo) {
-  document.getElementById('wrap-macro-grupo').style.display = (tipo === 'despesa') ? 'block' : 'none';
-}
+{% call dialogo('dlg-add-usuario', 'Novo usuário', url_for('admin.add_user'), 'Criar usuário') %}
+  <div class="form-group">
+    <label for="u-nome">Nome de usuário</label>
+    <input type="text" id="u-nome" name="username" class="form-control" autocomplete="off" required>
+  </div>
+  <div class="form-group">
+    <label for="u-senha">Senha inicial</label>
+    <input type="password" id="u-senha" name="senha" class="form-control" autocomplete="new-password" required>
+  </div>
+  <div class="check-row">
+    <input type="checkbox" id="u-admin" name="is_admin" value="sim">
+    <label for="u-admin">Conceder privilégios de administrador</label>
+  </div>
+{% endcall %}
 
-function openResetPassword(id, username) {
-  const form = document.getElementById('form-reset-pass');
-  form.action = '/admin/user/' + id + '/edit';
-  document.getElementById('reset-user-name').innerText = 'Usuário: ' + username;
-  document.getElementById('modal-reset-pass').style.display = 'flex';
-}
-</script>
+{% call dialogo('dlg-senha-usuario', 'Redefinir senha', '', 'Atualizar senha') %}
+  <p id="senha-usuario-nome" style="font-weight: 600;"></p>
+  <div class="form-group">
+    <label for="reset-senha-input">Nova senha</label>
+    <input type="password" id="reset-senha-input" name="senha" class="form-control" autocomplete="new-password" required>
+  </div>
+{% endcall %}
+
+{% call dialogo('dlg-add-categoria', 'Nova categoria', url_for('admin.add_categoria'), 'Cadastrar categoria') %}
+  <div class="form-group">
+    <label for="cat-nome">Nome da categoria</label>
+    <input type="text" id="cat-nome" name="nome" class="form-control" placeholder="Ex: Moradia, farmácia, bônus" required>
+  </div>
+  <div class="form-grid">
+    <div class="form-group">
+      <label for="cat-tipo">Tipo</label>
+      <select id="cat-tipo" name="tipo" class="form-control" data-show-target="wrap-macro-grupo" data-show-when="despesa">
+        <option value="despesa">Despesa</option>
+        <option value="receita">Receita</option>
+      </select>
+    </div>
+    <div id="wrap-macro-grupo" class="form-group">
+      <label for="cat-macro">Grupo de orçamento</label>
+      <select id="cat-macro" name="macro_grupo" class="form-control">
+        <option value="essencial">Essencial (necessidades)</option>
+        <option value="lazer">Lazer (desejos)</option>
+        <option value="futuro">Futuro (poupança e investimento)</option>
+      </select>
+    </div>
+  </div>
+{% endcall %}
 {% endblock %}

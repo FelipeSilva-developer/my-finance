@@ -1,106 +1,44 @@
 {% extends 'base.html' %}
 
-{% block title %}Meu Perfil: My Finance{% endblock %}
-
-{% block extra_head %}
-<link rel="stylesheet" href="../static/css/style.css">
-{% endblock %}
+{% block title %}Meu perfil: Contas em Dia{% endblock %}
 
 {% block content %}
-<div class="panel-header" style="margin-bottom: var(--space-5);">
+<div class="page-head">
   <div>
-    <h1 style="margin-bottom: var(--space-1);">Meu Perfil</h1>
-    <p style="color: var(--color-ink-muted); margin-bottom: 0;">Gerencie suas credenciais de acesso e informações cadastrais.</p>
+    <h1>Meu perfil</h1>
+    <p>Credenciais de acesso e dados da conta.</p>
   </div>
-  <div>
-    <a href="{{ url_for('dashboard.dashboard') }}" class="btn btn-secondary">Voltar ao Painel</a>
-  </div>
+  <a href="{{ url_for('dashboard.dashboard') }}" class="btn btn-secondary">Voltar ao painel</a>
 </div>
 
-<div style="max-width: 600px; margin: 0 auto;">
-  <div class="panel">
-    <div class="panel-header">
-      <h2 class="panel-title">Dados da Conta</h2>
-    </div>
+<div style="max-width: 36rem;">
+  <section class="panel" aria-labelledby="conta-titulo">
+    <h2 id="conta-titulo" class="panel-title" style="margin-bottom: var(--space-4);">Dados da conta</h2>
 
     <form method="POST" action="{{ url_for('auth.perfil') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
       <div class="form-group">
-        <label for="perf-user" class="form-label">Nome de Usuário</label>
-        <input type="text" id="perf-user" name="username" class="form-control" value="{{ user.username }}" required>
+        <label for="perf-user">Nome de usuário</label>
+        <input type="text" id="perf-user" name="username" class="form-control" value="{{ user.username }}" autocomplete="username" required>
       </div>
 
       <div class="form-group">
-        <label for="perf-senha" class="form-label">Nova Senha (deixe em branco para não alterar)</label>
-        <input type="password" id="perf-senha" name="senha" class="form-control" placeholder="Digite uma nova senha segura">
+        <label for="perf-senha">Nova senha</label>
+        <input type="password" id="perf-senha" name="senha" class="form-control" autocomplete="new-password" aria-describedby="perf-senha-ajuda">
+        <span id="perf-senha-ajuda" class="field-hint">Deixe em branco para manter a senha atual.</span>
       </div>
 
-      <div style="background-color: var(--color-paper-subtle); padding: var(--space-4); border-radius: var(--radius-md); border: 1px solid var(--color-card-border); margin-top: var(--space-5); margin-bottom: var(--space-5);">
-        <div style="display: flex; justify-content: space-between; font-size: 13px; margin-bottom: var(--space-2);">
-          <span style="color: var(--color-ink-muted);">Tipo de Perfil:</span>
-          <strong>{{ 'Administrador' if user.is_admin else 'Usuário Padrão' }}</strong>
-        </div>
-        <div style="display: flex; justify-content: space-between; font-size: 13px; margin-bottom: var(--space-2);">
-          <span style="color: var(--color-ink-muted);">Data de Criação:</span>
-          <span>{{ user.created_at|datetime_br }}</span>
-        </div>
-        <div style="display: flex; justify-content: space-between; font-size: 13px;">
-          <span style="color: var(--color-ink-muted);">Último Acesso Registrado:</span>
-          <span>{{ user.last_login|datetime_br }}</span>
-        </div>
-      </div>
+      <dl class="subpanel stack" style="gap: var(--space-2);">
+        <div class="row" style="justify-content: space-between;"><dt class="muted">Tipo de perfil</dt><dd style="margin: 0;">{{ 'Administrador' if user.is_admin else 'Usuário padrão' }}</dd></div>
+        <div class="row" style="justify-content: space-between;"><dt class="muted">Conta criada em</dt><dd style="margin: 0;">{{ user.created_at|datetime_br }}</dd></div>
+        <div class="row" style="justify-content: space-between;"><dt class="muted">Último acesso</dt><dd style="margin: 0;">{{ user.last_login|datetime_br }}</dd></div>
+      </dl>
 
       <div class="form-actions">
-        <button type="submit" class="btn btn-primary">Salvar Alterações</button>
+        <button type="submit" class="btn btn-primary">Salvar alterações</button>
       </div>
     </form>
-  </div>
-
-  <!-- Painel de Backup e Restauração SQLite 1-Click -->
-  <div class="panel" style="margin-top: var(--space-6);">
-    <div class="panel-header">
-      <div>
-        <h2 class="panel-title">Backup &amp; Restauração do Banco Local</h2>
-        <p style="color: var(--color-ink-muted); font-size: 0.9rem; margin-top: 4px; margin-bottom: 0;">
-          Seus dados residem 100% no arquivo SQLite local. Faça o download de backups periódicos ou restaure seus dados em um clique.
-        </p>
-      </div>
-    </div>
-
-    <!-- Download de Backup -->
-    <div style="background-color: var(--color-paper-subtle); padding: var(--space-4); border-radius: var(--radius-md); border: 1px solid var(--color-card-border); margin-bottom: var(--space-5);">
-      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-3);">
-        <div>
-          <h3 style="margin: 0 0 4px 0; font-size: 1rem;">Exportar Cópia de Segurança</h3>
-          <span style="font-size: 0.85rem; color: var(--color-ink-muted);">Baixa o arquivo binário do banco local (.db) com verificação de integridade.</span>
-        </div>
-        <a href="{{ url_for('backup.download_backup') }}" class="btn btn-primary">
-          Baixar Backup (.db)
-        </a>
-      </div>
-    </div>
-
-    <!-- Restauração de Backup -->
-    <div style="background-color: var(--color-paper-subtle); padding: var(--space-4); border-radius: var(--radius-md); border: 1px solid var(--color-card-border);">
-      <h3 style="margin: 0 0 var(--space-2) 0; font-size: 1rem;">Restaurar Banco de Dados</h3>
-      <p style="font-size: 0.85rem; color: var(--color-ink-muted); margin-bottom: var(--space-3);">
-        Envie um arquivo SQLite (.db) de backup. O sistema realiza teste de integridade prévio e cria automaticamente uma cópia de segurança (.bak) antes da substituição.
-      </p>
-
-      <form method="POST" action="{{ url_for('backup.restore_backup') }}" enctype="multipart/form-data" onsubmit="return confirm('ATENÇÃO: A restauração substituirá os dados atuais do banco de dados pelo conteúdo do arquivo de backup. Deseja prosseguir?')">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-        <div class="form-group" style="margin-bottom: var(--space-3);">
-          <label for="backup_file" class="form-label">Selecione o arquivo de backup (.db ou .sqlite)</label>
-          <input type="file" id="backup_file" name="backup_file" accept=".db,.sqlite,.sqlite3" class="form-control" required style="padding: 6px 10px;">
-        </div>
-
-        <button type="submit" class="btn btn-secondary">
-          Restaurar Banco de Dados
-        </button>
-      </form>
-    </div>
-  </div>
+  </section>
 </div>
 {% endblock %}

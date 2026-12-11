@@ -1,0 +1,129 @@
+{% from '_macros.html' import dinheiro, vazio, acao_confirmada, opcoes_contas, opcoes_categorias %}
+
+<section class="panel" aria-labelledby="regras-titulo">
+  <div class="panel-header">
+    <div>
+      <h2 id="regras-titulo" class="panel-title">Regras de categoria automática</h2>
+      <p class="panel-subtitle">Se a descrição de um lançamento contiver a palavra-chave, a categoria escolhida é aplicada sozinha. Vale para contas, receitas, compras no cartão e importações.</p>
+    </div>
+  </div>
+
+  <form method="POST" action="{{ url_for('features.add_regra') }}" class="form-grid" style="align-items: end; margin-bottom: var(--space-4);">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-group">
+      <label for="regra-palavra">Palavra-chave</label>
+      <input type="text" id="regra-palavra" name="palavra_chave" class="form-control" maxlength="60" placeholder="Ex: uber, mercado, netflix" required>
+    </div>
+    <div class="form-group">
+      <label for="regra-cat">Categoria</label>
+      <select id="regra-cat" name="categoria" class="form-control" required>
+        {% for nome in orcamento_categorias %}<option value="{{ nome }}">{{ nome }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <button type="submit" class="btn btn-primary" {% if not orcamento_categorias %}disabled{% endif %}>Adicionar regra</button>
+    </div>
+  </form>
+
+  {% if regras_categoria %}
+  <div class="table-responsive">
+    <table class="data-table">
+      <caption class="visually-hidden">Regras de categoria cadastradas</caption>
+      <thead>
+        <tr>
+          <th scope="col">Palavra-chave</th>
+          <th scope="col">Categoria</th>
+          <th scope="col" class="center">Ação</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in regras_categoria %}
+        <tr>
+          <td><strong>{{ r.palavra_chave }}</strong></td>
+          <td>{{ r.categoria }}</td>
+          <td class="center">{{ acao_confirmada(url_for('features.delete_regra', id=r.id), 'Excluir', 'Excluir a regra "' ~ r.palavra_chave ~ '"? Lançamentos já categorizados não mudam.') }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    {{ vazio('Nenhuma regra cadastrada', 'Crie uma regra para categorizar automaticamente os lançamentos que contêm uma palavra específica.') }}
+  {% endif %}
+</section>
+
+<section class="panel" aria-labelledby="importar-titulo">
+  <div class="panel-header">
+    <div>
+      <h2 id="importar-titulo" class="panel-title">Importar extrato (CSV)</h2>
+      <p class="panel-subtitle">Lançamentos já existentes com a mesma data, descrição e valor são ignorados.</p>
+    </div>
+  </div>
+
+  <div class="howto">
+    <strong>Formatos aceitos</strong>
+    Arquivo de texto separado por ponto e vírgula, em um destes dois formatos.
+    <br><strong>1. Extrato do banco</strong> (o CSV que o internet banking exporta, com colunas de crédito e débito):
+    <pre class="code-block">Data;Histórico;Docto.;Crédito (R$);Débito (R$);Saldo (R$)
+02/12/2026;TED C SAL P/ C CORRENTE;2964160;6.206,17; ;5.208,80
+04/12/2026;PIX ENVIADO;1828487; ;400,00;97,58</pre>
+    Crédito vira receita e débito vira saída paga. A coluna de saldo e as linhas de cabeçalho e de totais do banco são ignoradas.
+    <br><strong>2. Formato simples</strong>, com a primeira linha de cabeçalho exatamente assim:
+    <pre class="code-block">data;descricao;valor
+05/12/2026;SALARIO EMPRESA;5000,00
+06/12/2026;SUPERMERCADO XYZ;-245,90</pre>
+    Valor positivo vira receita. Valor negativo (com sinal de menos) vira saída paga.
+    <br>Datas em dia/mês/ano. Até 5 MB, arquivos .csv ou .txt. Escolha a conta do extrato para o saldo dela ser atualizado.
+  </div>
+
+  <form method="POST" action="{{ url_for('features.importar_extrato') }}" enctype="multipart/form-data" class="form-grid" style="align-items: end;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-group">
+      <label for="import-arquivo">Arquivo do extrato</label>
+      <input type="file" id="import-arquivo" name="arquivo" accept=".csv,.txt,text/csv,text/plain" required>
+    </div>
+    <div class="form-group">
+      <label for="import-conta">Conta do extrato</label>
+      <select id="import-conta" name="conta_bancaria_id" class="form-control">
+        {{ opcoes_contas(contas_bancarias, 'Não vincular a uma conta') }}
+      </select>
+    </div>
+    <div class="form-group">
+      <button type="submit" class="btn btn-primary">Importar extrato</button>
+    </div>
+  </form>
+</section>
+
+<section class="panel" aria-labelledby="exportar-titulo">
+  <div class="panel-header">
+    <div>
+      <h2 id="exportar-titulo" class="panel-title">Exportar dados</h2>
+      <p class="panel-subtitle">Os arquivos contêm só os seus dados. A senha nunca é exportada.</p>
+    </div>
+  </div>
+  <div class="grid-2" style="margin-bottom: 0;">
+    <div class="subpanel" style="margin: 0;">
+      <h3 style="font-size: 1rem;">Todos os meus dados (JSON)</h3>
+      <p class="muted">Contas, lançamentos, cartões, investimentos, dívidas, metas e regras, em um único arquivo.</p>
+      <a href="{{ url_for('features.exportar_json') }}" class="btn btn-secondary btn-sm">Baixar JSON</a>
+    </div>
+    <form method="GET" action="{{ url_for('features.exportar_mes_csv') }}" class="subpanel stack" style="margin: 0;">
+      <h3 style="font-size: 1rem; margin: 0;">Movimentos de um mês (CSV)</h3>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="exp-mes">Mês</label>
+          <select id="exp-mes" name="month" class="form-control">
+            {% for m in range(1, 13) %}<option value="{{ m }}" {% if m == selected_month %}selected{% endif %}>{{ '%02d' % m }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="exp-ano">Ano</label>
+          <select id="exp-ano" name="year" class="form-control">
+            {% for y in range(hoje.year - 2, hoje.year + 2) %}<option value="{{ y }}" {% if y == selected_year %}selected{% endif %}>{{ y }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      <div><button type="submit" class="btn btn-secondary btn-sm">Baixar CSV</button></div>
+    </form>
+  </div>
+</section>

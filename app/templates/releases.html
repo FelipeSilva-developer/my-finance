@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+
+{% block title %}Novidades: Contas em Dia{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Novidades</h1>
+    <p>Histórico de versões. A versão instalada agora é a v{{ app_version }}.</p>
+  </div>
+  <a href="{{ url_for('dashboard.ajuda') }}" class="btn btn-secondary">Ver ajuda</a>
+</div>
+
+<section class="panel" aria-label="Histórico de versões">
+  {% for rel in releases %}
+  <article class="release">
+    <header>
+      <h2>v{{ rel["version"] }}: {{ rel["title"] }}</h2>
+      <time datetime="{{ rel['date'] }}">{{ rel["date"] }}</time>
+      {% if rel["version"] == app_version %}<span class="badge badge-accent">Atual</span>{% endif %}
+    </header>
+    <ul>
+      {% for item in rel["items"] %}
+      <li>{{ item }}</li>
+      {% endfor %}
+    </ul>
+  </article>
+  {% endfor %}
+</section>
+{% endblock %}

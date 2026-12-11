@@ -1,187 +1,226 @@
-<link rel="stylesheet" href="../../static/css/style.css">
+{% from '_macros.html' import dinheiro, cor_valor, situacao, parcelas, vazio, progresso, abrir_dialog %}
 
 {% if alertas %}
-<div class="flash-container">
+<section class="stack" aria-label="Alertas do período" role="status" style="margin-bottom: var(--space-6);">
   {% for alerta in alertas %}
-  <div class="alert-box alert-box-warning" role="alert">
+  <div class="alert-box alert-box-warning">
     <span>{{ alerta }}</span>
   </div>
   {% endfor %}
-</div>
+</section>
 {% endif %}
 
-<div class="summary-grid">
-  <div class="summary-card">
-    <span class="summary-label">Saldo Consolidado</span>
-    <span class="summary-value {% if saldo_consolidado >= 0 %}positive{% else %}negative{% endif %}">
-      {{ saldo_consolidado|brl }}
-    </span>
-    <span class="summary-footer">Receitas subtraídas de despesas e aportes</span>
-  </div>
-
-  <div class="summary-card">
-    <span class="summary-label">Receitas Registradas</span>
-    <span class="summary-value positive">
-      {{ total_receitas|brl }}
-    </span>
-    <span class="summary-footer">Entradas no período de referência</span>
-  </div>
-
-  <div class="summary-card">
-    <span class="summary-label">Contas Pagas</span>
-    <span class="summary-value">
-      {{ total_contas_pagas|brl }}
-    </span>
-    <span class="summary-footer">Valores liquidados no período</span>
-  </div>
-
-  <div class="summary-card">
-    <span class="summary-label">Contas Pendentes</span>
-    <span class="summary-value {% if total_contas_pendentes > 0 %}negative{% endif %}">
-      {{ total_contas_pendentes|brl }}
-    </span>
-    <span class="summary-footer">Compromissos a liquidar no período</span>
-  </div>
-
-  <div class="summary-card">
-    <span class="summary-label">Investimentos no Período</span>
-    <span class="summary-value">
-      {{ total_investido|brl }}
-    </span>
-    <span class="summary-footer">Aportes realizados no período</span>
-  </div>
-
-  <div class="summary-card">
-    <span class="summary-label">Patrimônio Acumulado</span>
-    <span class="summary-value positive">
-      {{ patrimonio_total_acumulado|brl }}
-    </span>
-    <span class="summary-footer">Soma atual de ativos em carteira</span>
-  </div>
-</div>
-
-{% if contas_bancarias or projecao_90d %}
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--space-4); margin-bottom: var(--space-6);">
-  <!-- Widget Contas Bancárias -->
-  <div class="panel" style="margin-bottom: 0;">
-    <div class="panel-header" style="margin-bottom: var(--space-3);">
-      <h3 class="panel-title" style="font-size: 1.05rem;">Saldos por Conta &amp; Carteira</h3>
-      <a href="{{ url_for('dashboard.dashboard', tab='tab-carteiras') }}" class="btn btn-secondary btn-sm">Ver Todas</a>
+<section aria-labelledby="resumo-titulo">
+  <h2 id="resumo-titulo" class="visually-hidden">Resumo do período</h2>
+  <div class="summary-grid">
+    <div class="summary-card">
+      <span class="summary-label">Saldo do período</span>
+      <span class="summary-value {{ cor_valor(saldo_consolidado) }}">{{ dinheiro(saldo_consolidado) }}</span>
+      <span class="summary-footer">Receitas menos despesas pagas e aportes</span>
     </div>
-    {% if contas_bancarias %}
-    <div style="display: flex; flex-direction: column; gap: var(--space-2);">
-      {% for cb in contas_bancarias[:4] %}
-      <div style="display: flex; justify-content: space-between; align-items: center; padding: var(--space-2) var(--space-3); background-color: var(--color-paper-subtle); border-radius: var(--radius-sm); border-left: 3px solid {{ cb.cor }};">
-        <div>
-          <span style="font-weight: 600; font-size: 0.9rem;">{{ cb.nome }}</span>
-          <span style="font-size: 0.75rem; color: var(--color-ink-muted); display: block;">{{ cb.tipo | capitalize }}</span>
-        </div>
-        <span class="money font-weight-bold {% if cb.saldo_atual >= 0 %}text-positive{% else %}text-negative{% endif %}">
-          {{ cb.saldo_atual | brl }}
-        </span>
-      </div>
-      {% endfor %}
+    <div class="summary-card">
+      <span class="summary-label">Receitas registradas</span>
+      <span class="summary-value positive">{{ dinheiro(total_receitas, sinal=True) }}</span>
+      <span class="summary-footer">Entradas no período</span>
     </div>
-    {% else %}
-    <p style="font-size: 0.85rem; color: var(--color-ink-muted); margin: 0;">Nenhuma conta cadastrada ainda. <a href="{{ url_for('dashboard.dashboard', tab='tab-carteiras') }}">Cadastre suas contas</a>.</p>
-    {% endif %}
-  </div>
-
-  <!-- Widget Projeção 90D -->
-  <div class="panel" style="margin-bottom: 0;">
-    <div class="panel-header" style="margin-bottom: var(--space-3);">
-      <h3 class="panel-title" style="font-size: 1.05rem;">Projeção 90 Dias (Fluxo Futuro)</h3>
-      <a href="{{ url_for('dashboard.dashboard', tab='tab-projecao') }}" class="btn btn-secondary btn-sm">Simulador</a>
+    <div class="summary-card">
+      <span class="summary-label">Contas pagas</span>
+      <span class="summary-value">{{ dinheiro(total_contas_pagas) }}</span>
+      <span class="summary-footer">Valores liquidados no período</span>
     </div>
-    <div style="display: flex; flex-direction: column; gap: var(--space-3);">
-      <div style="display: flex; justify-content: space-between; align-items: baseline;">
-        <span style="font-size: 0.85rem; color: var(--color-ink-muted);">Saldo Projetado em 90 Dias:</span>
-        <span class="money font-weight-bold {% if projecao_90d.saldo_final_90d >= 0 %}text-positive{% else %}text-negative{% endif %}" style="font-size: 1.2rem;">
-          {{ projecao_90d.saldo_final_90d | brl }}
-        </span>
-      </div>
-      <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem;">
-        <span style="color: var(--color-ink-muted);">Diagnóstico de Caixa:</span>
-        <span class="badge" style="background-color: {% if projecao_90d.status_geral == 'saudavel' %}var(--color-positive-bg){% elif projecao_90d.status_geral == 'alerta' %}var(--color-warning-bg){% else %}var(--color-negative-bg){% endif %}; color: {% if projecao_90d.status_geral == 'saudavel' %}var(--color-positive){% elif projecao_90d.status_geral == 'alerta' %}var(--color-warning){% else %}var(--color-negative){% endif %};">
-          {{ projecao_90d.status_geral | capitalize }}
-        </span>
-      </div>
-      <div style="display: flex; justify-content: space-between; font-size: 0.85rem; padding-top: var(--space-2); border-top: 1px solid var(--color-card-border);">
-        <span style="color: var(--color-ink-muted);">Pior Ponto do Caixa:</span>
-        <span class="money {% if projecao_90d.saldo_minimo_90d >= 0 %}text-positive{% else %}text-negative{% endif %}">{{ projecao_90d.saldo_minimo_90d | brl }}</span>
-      </div>
+    <div class="summary-card">
+      <span class="summary-label">Contas pendentes</span>
+      <span class="summary-value {% if total_contas_pendentes > 0 %}negative{% endif %}">{{ dinheiro(total_contas_pendentes) }}</span>
+      <span class="summary-footer">Compromissos a liquidar no período</span>
+    </div>
+    <div class="summary-card">
+      <span class="summary-label">Investimentos no período</span>
+      <span class="summary-value">{{ dinheiro(total_investido) }}</span>
+      <span class="summary-footer">Aportes realizados no período</span>
+    </div>
+    <div class="summary-card kpi-highlight">
+      <span class="summary-label">Patrimônio acumulado em carteira</span>
+      <span class="summary-value positive">{{ dinheiro(patrimonio_total_acumulado) }}</span>
+      <span class="summary-footer">Soma atual dos ativos em carteira</span>
     </div>
   </div>
-</div>
-{% endif %}
+</section>
 
-<div class="panel">
+<section class="panel panel-hero" aria-labelledby="patrimonio-titulo">
   <div class="panel-header">
     <div>
-      <h2 class="panel-title">Cronograma de Vencimentos</h2>
-      <p class="panel-subtitle">Compromissos financeiros organizados cronologicamente para acompanhamento de liquidação.</p>
+      <h2 id="patrimonio-titulo" class="panel-title">Patrimônio líquido</h2>
+      <p class="panel-subtitle">Ativos menos passivos na data de hoje. Cada dia com lançamento gera um ponto no histórico.</p>
     </div>
+  </div>
+
+  <div class="grid-2" style="margin-bottom: 0;">
     <div>
-      <a href="{{ url_for('dashboard.dashboard', tab='tab-cronograma', month=selected_month, year=selected_year, view=view_mode) }}" class="btn btn-secondary btn-sm">Gerenciar Contas</a>
+      <p class="summary-label" style="margin: 0;">Patrimônio líquido</p>
+      <p class="stat-value {{ cor_valor(patrimonio.liquido) }}" style="font-size: 2rem; margin: var(--space-1) 0 var(--space-4);">{{ dinheiro(patrimonio.liquido) }}</p>
+
+      <dl class="tool-result" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); margin-top: 0;">
+        <div><dt>Saldo em contas</dt><dd>{{ dinheiro(patrimonio.saldo_contas) }}</dd></div>
+        <div><dt>Investimentos</dt><dd>{{ dinheiro(patrimonio.investimentos) }}</dd></div>
+        <div><dt>A receber</dt><dd>{{ dinheiro(patrimonio.a_receber) }}</dd></div>
+        {% if patrimonio.contas_negativas %}<div><dt>Contas no negativo</dt><dd class="negative">{{ dinheiro(-(patrimonio.contas_negativas|abs)) }}</dd></div>{% endif %}
+        <div><dt>Dívidas a pagar</dt><dd class="negative">{{ dinheiro(-(patrimonio.dividas_a_pagar|abs)) }}</dd></div>
+        <div><dt>Faturas pendentes</dt><dd class="negative">{{ dinheiro(-(patrimonio.faturas_pendentes|abs)) }}</dd></div>
+      </dl>
+
+      <dl class="tool-result" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); margin-top: var(--space-3);">
+        <div><dt>Total de ativos</dt><dd>{{ dinheiro(patrimonio.ativos) }}</dd></div>
+        <div><dt>Total de passivos</dt><dd class="negative">{{ dinheiro(-(patrimonio.passivos|abs)) }}</dd></div>
+      </dl>
     </div>
+
+    <div>
+      {% if historico_patrimonio and historico_patrimonio|length > 1 %}
+        {% set vals = historico_patrimonio | map(attribute='valor') | list %}
+        {% set vmin = vals | min %}
+        {% set vmax = vals | max %}
+        {% set faixa = (vmax - vmin) if (vmax - vmin) != 0 else 1 %}
+        {% set n = historico_patrimonio | length %}
+        {% set ns = namespace(pts='') %}
+        {% for h in historico_patrimonio %}
+          {% set x = loop.index0 * 600 / (n - 1) %}
+          {% set y = 160 - ((h.valor - vmin) / faixa) * 140 %}
+          {% set ns.pts = ns.pts ~ ('%.1f,%.1f ' % (x, y)) %}
+        {% endfor %}
+        <figure class="chart-wrap" style="margin: 0;">
+          <svg class="chart-svg" viewBox="0 0 600 180" role="img" aria-labelledby="grafico-patrimonio-titulo grafico-patrimonio-desc" focusable="false">
+            <title id="grafico-patrimonio-titulo">Histórico do patrimônio líquido</title>
+            <desc id="grafico-patrimonio-desc">Valor do patrimônio líquido de {{ historico_patrimonio[0].data }} a {{ historico_patrimonio[-1].data }}. A tabela abaixo traz os mesmos valores.</desc>
+            <line class="chart-grid" x1="0" y1="170" x2="600" y2="170"></line>
+            <line class="chart-grid" x1="0" y1="10" x2="600" y2="10" stroke-dasharray="4 4"></line>
+            <polyline class="chart-line" points="{{ ns.pts }}"></polyline>
+          </svg>
+          <p class="progress-caption"><span>Mínimo: {{ dinheiro(vmin) }}</span><span>Máximo: {{ dinheiro(vmax) }}</span></p>
+        </figure>
+        <details style="margin-top: var(--space-3);">
+          <summary>Ver valores do histórico em tabela</summary>
+          <div class="table-responsive" style="margin-top: var(--space-2);">
+            <table class="table">
+              <caption class="visually-hidden">Histórico do patrimônio líquido por data</caption>
+              <thead><tr><th scope="col">Data</th><th scope="col" class="money">Patrimônio líquido</th></tr></thead>
+              <tbody>
+                {% for h in historico_patrimonio %}
+                <tr><td>{{ h.data }}</td><td class="money">{{ dinheiro(h.valor) }}</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      {% else %}
+        {{ vazio('Histórico ainda curto', 'O gráfico aparece quando houver pelo menos dois dias de registro. O valor de hoje é salvo automaticamente ao abrir o painel.') }}
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+{% if contas_bancarias or projecao_90d %}
+<div class="grid-2">
+  <section class="panel" aria-labelledby="saldos-titulo">
+    <div class="panel-header">
+      <div>
+        <h2 id="saldos-titulo" class="panel-title">Saldos por conta e carteira</h2>
+      </div>
+      <a href="{{ url_for('dashboard.dashboard', tab='tab-carteiras') }}" class="btn btn-secondary btn-sm">Ver todas</a>
+    </div>
+    {% if contas_bancarias %}
+    <ul class="stack" style="list-style: none; padding: 0; margin: 0;">
+      {% for cb in contas_bancarias[:4] %}
+      <li class="subpanel" style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); border-left: 3px solid {{ cb.cor }}; margin: 0;">
+        <div style="min-width: 0;">
+          <strong>{{ cb.nome }}</strong>
+          <span class="muted" style="display: block;">{{ cb.tipo|capitalize }}</span>
+        </div>
+        <span class="money font-weight-bold {{ cor_valor(cb.saldo_atual) }}">{{ dinheiro(cb.saldo_atual) }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+      {{ vazio('Nenhuma conta cadastrada', 'Cadastre suas contas para ver o saldo real de cada banco.', url_for('dashboard.dashboard', tab='tab-carteiras'), 'Cadastrar conta') }}
+    {% endif %}
+  </section>
+
+  {% if projecao_90d %}
+  <section class="panel" aria-labelledby="projecao-resumo-titulo">
+    <div class="panel-header">
+      <div>
+        <h2 id="projecao-resumo-titulo" class="panel-title">Projeção de 90 dias</h2>
+      </div>
+      <a href="{{ url_for('dashboard.dashboard', tab='tab-projecao') }}" class="btn btn-secondary btn-sm">Simulador</a>
+    </div>
+    <dl class="stack" style="margin: 0;">
+      <div class="row" style="justify-content: space-between;">
+        <dt class="muted">Saldo projetado em 90 dias</dt>
+        <dd class="money font-weight-bold {{ cor_valor(projecao_90d.saldo_final_90d) }}" style="margin: 0; font-size: 1.125rem;">{{ dinheiro(projecao_90d.saldo_final_90d) }}</dd>
+      </div>
+      <div class="row" style="justify-content: space-between;">
+        <dt class="muted">Diagnóstico de caixa</dt>
+        <dd style="margin: 0;">
+          <span class="badge {% if projecao_90d.status_geral == 'saudavel' %}badge-paid{% elif projecao_90d.status_geral == 'alerta' %}badge-pending{% else %}badge-overdue{% endif %}">
+            {% if projecao_90d.status_geral == 'saudavel' %}Saudável{% elif projecao_90d.status_geral == 'alerta' %}Atenção{% else %}Risco{% endif %}
+          </span>
+        </dd>
+      </div>
+      <div class="row" style="justify-content: space-between; border-top: 1px solid var(--color-card-border); padding-top: var(--space-3);">
+        <dt class="muted">Pior ponto do caixa</dt>
+        <dd class="money {{ cor_valor(projecao_90d.saldo_minimo_90d) }}" style="margin: 0;">{{ dinheiro(projecao_90d.saldo_minimo_90d) }}</dd>
+      </div>
+    </dl>
+  </section>
+  {% endif %}
+</div>
+{% endif %}
+
+<section class="panel" aria-labelledby="cronograma-resumo-titulo">
+  <div class="panel-header">
+    <div>
+      <h2 id="cronograma-resumo-titulo" class="panel-title">Cronograma de vencimentos</h2>
+      <p class="panel-subtitle">Compromissos do período em ordem de vencimento.</p>
+    </div>
+    <a href="{{ url_for('dashboard.dashboard', tab='tab-cronograma', month=selected_month, year=selected_year, view=view_mode) }}" class="btn btn-secondary btn-sm">Gerenciar contas</a>
   </div>
 
   {% if itens_cronograma %}
   <div class="table-responsive">
     <table class="data-table">
+      <caption class="visually-hidden">Vencimentos do período</caption>
       <thead>
         <tr>
-          <th>Vencimento</th>
-          <th>Descrição</th>
-          <th>Categoria</th>
-          <th class="center">Parcela</th>
-          <th class="money">Valor</th>
-          <th class="center">Status</th>
-          <th class="center">Ação</th>
+          <th scope="col">Vencimento</th>
+          <th scope="col">Descrição</th>
+          <th scope="col">Categoria</th>
+          <th scope="col" class="center">Parcela</th>
+          <th scope="col" class="money">Valor</th>
+          <th scope="col" class="center">Situação</th>
+          <th scope="col" class="center">Ação</th>
         </tr>
       </thead>
       <tbody>
         {% for item in itens_cronograma %}
         <tr>
-          <td>{{ item.data_vencimento.strftime('%d/%m/%Y') }}</td>
+          <td class="num">{{ item.data_vencimento.strftime('%d/%m/%Y') }}</td>
           <td>
             <strong>{{ item.descricao }}</strong>
-            {% if item.is_fatura %}
-            <span class="badge badge-neutral" style="margin-left: var(--space-2);">Fatura Consolidada</span>
-            {% endif %}
+            {% if item.is_fatura %}<span class="badge badge-neutral">Fatura consolidada</span>{% endif %}
           </td>
           <td>{{ item.categoria }}</td>
-          <td class="center">
-            {% if item.total_parcelas > 1 %}
-              {{ item.parcela_atual }} de {{ item.total_parcelas }}
-            {% else %}
-              Única
-            {% endif %}
-          </td>
-          <td class="money">{{ item.valor|brl }}</td>
-          <td class="center">
-            {% if item.pago %}
-              <span class="badge badge-paid">Pago</span>
-            {% elif item.data_vencimento < hoje %}
-              <span class="badge badge-overdue">Vencido</span>
-            {% else %}
-              <span class="badge badge-pending">Pendente</span>
-            {% endif %}
-          </td>
+          <td class="center">{{ parcelas(item.parcela_atual, item.total_parcelas) }}</td>
+          <td class="money">{{ dinheiro(item.valor) }}</td>
+          <td class="center">{{ situacao(item.pago, item.data_vencimento, hoje) }}</td>
           <td class="center">
             {% if item.is_fatura %}
-            <form method="POST" action="{{ url_for('cards.toggle_fatura', cartao_id=item.cartao_id, mes=item.mes, ano=item.ano) }}" style="display: inline;">
+            <form method="POST" action="{{ url_for('cards.toggle_fatura', cartao_id=item.cartao_id, mes=item.mes, ano=item.ano) }}" class="inline-form">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button type="submit" class="btn btn-sm {% if item.pago %}btn-secondary{% else %}btn-primary{% endif %}" style="white-space: nowrap;">
-                {{ 'Reabrir' if item.pago else 'Liquidar' }}
-              </button>
+              <button type="submit" class="btn btn-sm {% if item.pago %}btn-secondary{% else %}btn-primary{% endif %}">{{ 'Reabrir' if item.pago else 'Liquidar' }}</button>
             </form>
             {% else %}
-            <form method="POST" action="{{ url_for('bills.toggle_conta', conta_id=item.id) }}" style="display: inline;">
+            <form method="POST" action="{{ url_for('bills.toggle_conta', conta_id=item.id) }}" class="inline-form">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button type="submit" class="btn btn-sm {% if item.pago %}btn-secondary{% else %}btn-primary{% endif %}" style="white-space: nowrap;">
-                {{ 'Reabrir' if item.pago else 'Liquidar' }}
-              </button>
+              <button type="submit" class="btn btn-sm {% if item.pago %}btn-secondary{% else %}btn-primary{% endif %}">{{ 'Reabrir' if item.pago else 'Liquidar' }}</button>
             </form>
             {% endif %}
           </td>
@@ -191,34 +230,29 @@
     </table>
   </div>
   {% else %}
-  <p style="color: var(--color-ink-muted); margin-bottom: 0;">Nenhum compromisso financeiro cadastrado para o período selecionado.</p>
+    {{ vazio('Nenhum vencimento neste período', 'Lance contas a pagar, parcelas ou faturas de cartão para acompanhar o que vence.', url_for('dashboard.dashboard', tab='tab-cronograma', month=selected_month, year=selected_year, view=view_mode), 'Lançar conta a pagar') }}
   {% endif %}
-</div>
+</section>
 
 {% if orcamentos_progresso %}
-<div class="panel">
+<section class="panel" aria-labelledby="orc-resumo-titulo">
   <div class="panel-header">
     <div>
-      <h2 class="panel-title">Acompanhamento de Orçamentos</h2>
-      <p class="panel-subtitle">Monitoramento de limites por categoria de gastos no mês.</p>
+      <h2 id="orc-resumo-titulo" class="panel-title">Orçamentos do mês</h2>
+      <p class="panel-subtitle">Gasto por categoria em relação ao limite definido.</p>
     </div>
+    <a href="{{ url_for('dashboard.dashboard', tab='tab-orcamentos') }}" class="btn btn-secondary btn-sm">Gerenciar orçamentos</a>
   </div>
-
-  <div class="form-grid">
+  <div class="grid-2" style="margin-bottom: 0;">
     {% for orc in orcamentos_progresso %}
-    <div style="background-color: var(--color-paper-subtle); padding: var(--space-4); border-radius: var(--radius-md); border: 1px solid var(--color-card-border);">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-1);">
+    <div class="subpanel" style="margin: 0;">
+      <div class="row" style="justify-content: space-between; margin-bottom: var(--space-2);">
         <strong>{{ orc.categoria }}</strong>
-        <span class="badge-val">{{ orc.gasto|brl }} / {{ orc.limite|brl }}</span>
+        <span class="money muted">{{ dinheiro(orc.gasto) }} de {{ dinheiro(orc.limite) }}</span>
       </div>
-      <div class="progress-container">
-        <div class="progress-bar {% if orc.pct >= 100 %}danger{% elif orc.pct >= 80 %}warning{% else %}success{% endif %}" style="width: {{ [orc.pct, 100]|min }}%;"></div>
-      </div>
-      <div style="font-size: 12px; color: var(--color-ink-muted); text-align: right;">
-        {{ orc.pct }}% utilizado
-      </div>
+      {{ progresso(orc.pct, 'Uso do orçamento de ' ~ orc.categoria) }}
     </div>
     {% endfor %}
   </div>
-</div>
+</section>
 {% endif %}
