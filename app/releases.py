@@ -10,6 +10,17 @@ from __future__ import annotations
 
 RELEASES: list[dict] = [
     {
+        "version": "12.1",
+        "date": "2026-12-11",
+        "title": "Bens no patrimônio, histórico completo e simulador corrigido",
+        "items": [
+            "Novo cadastro de bens (imóveis e veículos), na aba Investimentos: eles entram no patrimônio líquido pelo valor de mercado, ao lado das dívidas que os financiam.",
+            "O gráfico de patrimônio passa a mostrar os dias anteriores, reconstruídos a partir dos lançamentos, em vez de começar vazio.",
+            "Transferências, aportes, pagamento de fatura e parcelas de dívidas cadastradas não contam como ganho ou perda no histórico.",
+            "Correção no simulador de compra: na virada do ano, escolher janeiro ou fevereiro como mês de início aplicava zero parcelas. Agora a compra cai no mês escolhido.",
+        ],
+    },
+    {
         "version": "12.0",
         "date": "2026-12-09",
         "title": "Reescrita: controle completo, segurança e exportação",

@@ -158,7 +158,7 @@ def test_release_notes_are_ordered_newest_first_and_match_current_version():
 
 def test_release_history_starts_at_repository_v1_and_ends_with_current_rewrite():
     versoes = [r["version"] for r in RELEASES]
-    assert versoes[0] == "12.0"
+    assert versoes[:2] == ["12.1", "12.0"]
     assert versoes[-1] == "1.0"
     assert "11.2" in versoes
     assert "6.3" in versoes and "6.4" in versoes
